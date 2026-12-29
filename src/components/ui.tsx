@@ -144,6 +144,13 @@ export function MatchCard({ m, best, action }: { m: Match; best?: boolean; actio
   );
 }
 
+/** A panel from the bottom on phones, and in the middle on large screens. */
+export const Sheet = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
+  <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-30 grid items-end bg-ink/60 lg:place-items-center" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+    <div className="rise max-h-dvh w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:max-w-md lg:rounded-3xl"><h2 className="text-2xl font-extrabold">{title}</h2>{children}</div>
+  </div>
+);
+
 const NAV = () => [
   { href: "/home", label: tr("الرئيسية", "Home"), Icon: House },
   { href: "/matches", label: tr("زملاء", "Students"), Icon: Users },

@@ -5,7 +5,7 @@ import type { GeoJSONSource, Map as MapT, Marker } from "maplibre-gl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLang } from "@/components/Lang";
-import { Traveller } from "@/components/Journey";
+import { AinTraveller } from "@/components/Journey";
 import { AREAS } from "@/lib/areas";
 import { track } from "@/lib/geo";
 import { ROUTES, type LngLat } from "@/lib/routes";
@@ -17,16 +17,13 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** One trip of the light along the road, and how much of the road it covers. */
 const LAP_MS = 5000, TAIL = 0.22;
 
-const Figure = ({ role, gender }: Pick<Person, "role" | "gender">) => role === "driver"
-  ? <svg viewBox="-52 -62 104 64" className="w-20 md:w-28 drop-shadow-lg"><Traveller role="driver" gender={gender} /></svg>
-  : <svg viewBox="-34 -63 64 65" className="w-14 md:w-20 drop-shadow-lg"><Traveller role="rider" gender={gender} /></svg>;
+const Figure = ({ role, gender }: { role: Role; gender: Gender }) => (
+  <svg viewBox={role === "driver" ? "-52 -92 104 95" : "-46 -98 96 101"} className={role === "driver" ? "w-20 drop-shadow-[0_0_2px_#fff] md:w-24" : "w-16 drop-shadow-[0_0_2px_#fff] md:w-20"}><AinTraveller role={role} look={gender === "f" ? "girl" : "boy"} /></svg>
+);
 
 type Box = { l: number; r: number; t: number; b: number };
 const GAP = 10;
 const hit = (a: Box, b: Box) => a.l < b.r + GAP && b.l < a.r + GAP && a.t < b.b + GAP && b.t < a.b + GAP;
-/** The size of the card that floats over the map on wide screens, with its margin. */
-const CARD = { w: 23 * 16 + 32, h: 240 };
-
 /** You, your classmate and the road to campus. People stand at a public point of their area, never at a real position. */
 export default function HomeMap({ me, mate, sure, onFail }: { me: Person; mate?: Person; /** The classmate has accepted. */ sure: boolean; onFail: () => void }) {
   const { lang } = useLang();
@@ -65,19 +62,11 @@ export default function HomeMap({ me, mate, sure, onFail }: { me: Person; mate?:
         m!.setZoom(Math.min(14.5, m!.getZoom() + Math.log2(Math.min(k, 2))));
       }
       tidy.current();
-      return { center: m!.getCenter(), zoom: m!.getZoom() };
     };
     refit.current = () => {
       if (!m || !campus) return;
       const w = m.getContainer().clientWidth, h = m.getContainer().clientHeight;
-      const wide = matchMedia("(min-width: 768px)").matches, tabs = matchMedia("(max-width: 1023px)").matches;
-      const free: Box = { l: 14, r: w - 14, t: 54, b: h - (wide ? (tabs ? 136 : 36) : 60) };
-      if (!wide) { fitInto(free); return; }
-      // The road goes beside the card or above it, where it can be bigger.
-      const beside = lang === "en" ? { ...free, l: CARD.w + 14 } : { ...free, r: w - CARD.w - 14 };
-      const above = { ...free, b: h - CARD.h - (tabs ? 112 : 32) };
-      const one = fitInto(beside), two = fitInto(above);
-      if (one.zoom > two.zoom) fitInto(beside);
+      fitInto({ l: 14, r: w - 14, t: 54, b: h - 32 });
     };
     /** Moves people and the campus sign apart, so that no name covers another. */
     tidy.current = () => {
@@ -152,8 +141,8 @@ export default function HomeMap({ me, mate, sure, onFail }: { me: Person; mate?:
       <div ref={holder} dir="ltr" className="h-full w-full" role="img" aria-label={tr(`خريطة تقريبية من ${AREAS[me.area].name} للجامعة، حوالي ${ROUTES[me.area].km} كيلو${mate ? `، ${sure ? "مع" : "وممكن مع"} ${mate.name} من ${AREAS[mate.area].name}` : ""}`, `Approximate map from ${AREAS[me.area].name} to the university, about ${ROUTES[me.area].km} km${mate ? `, ${sure ? "with" : "maybe with"} ${mate.name} from ${AREAS[mate.area].name}` : ""}`)} />
       {!spots && <p className="absolute inset-0 grid place-items-center text-white/75">{tr("عم نجهّز الخريطة...", "Preparing the map...")}</p>}
       {spots && createPortal(
-        <div className="home-spot">{label(mate && !other ? sure ? tr(`إنت و${mate.name}`, `You and ${mate.name}`) : tr(`إنت، وممكن ${mate.name}`, `You, maybe ${mate.name}`) : tr("إنت", "You"), me.area, "bg-sun")}<div className="relative flex items-end gap-2"><Figure {...me} />{mate && !other && <Figure {...mate} />}</div></div>, spots.mine)}
-      {spots?.theirs && mate && createPortal(<div className="home-spot">{label(sure ? mate.name : tr(`ممكن ${mate.name}`, `Maybe ${mate.name}`), mate.area, "bg-white")}<div className="relative"><Figure {...mate} /></div></div>, spots.theirs)}
+        <div className="home-spot">{label(mate && !other ? sure ? tr(`إنت و${mate.name}`, `You and ${mate.name}`) : tr(`إنت، وممكن ${mate.name}`, `You, maybe ${mate.name}`) : tr("إنت", "You"), me.area, "bg-sun")}<div className="relative flex items-end"><Figure role={me.role} gender={me.gender} />{mate && !other && <Figure role={mate.role} gender={mate.gender} />}</div></div>, spots.mine)}
+      {spots?.theirs && mate && createPortal(<div className="home-spot">{label(sure ? mate.name : tr(`ممكن ${mate.name}`, `Maybe ${mate.name}`), mate.area, "bg-white")}<div className="relative"><Figure role={mate.role} gender={mate.gender} /></div></div>, spots.theirs)}
       <p className="pointer-events-none absolute start-3 top-3 rounded-xl bg-ink/85 px-3 py-1.5 text-sm text-white">{noStreets ? tr("الشوارع بدها إنترنت. الطريق © OpenStreetMap", "Streets need internet. Road © OpenStreetMap") : tr("أماكن تقريبية حسب المنطقة", "Approximate places, by area")}</p>
     </div>
   );

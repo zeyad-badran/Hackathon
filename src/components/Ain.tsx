@@ -1,5 +1,5 @@
 /** عين, the character of the app. Each moment has its own picture in public/ain. */
-export type AinPose = "hello" | "assistant" | "thinking" | "face" | "card" | "reading" | "schedule" | "loading" | "waiting" | "match" | "empty" | "guide" | "driver" | "code" | "done" | "sorry" | "nashmi" | "pay" | "taxi";
+export type AinPose = "hello" | "assistant" | "thinking" | "face" | "card" | "reading" | "schedule" | "loading" | "waiting" | "match" | "empty" | "guide" | "driver" | "rider" | "girl" | "boy" | "code" | "done" | "sorry" | "nashmi" | "pay" | "taxi";
 
 const LOW = "M262 178C160 176 92 212 98 262C106 332 226 344 312 296", TOP = "M278 78C240 40 142 46 136 112C132 164 196 180 262 178";
 const HAIR = "#4b28a3", PINK = "#ff7d93";
@@ -25,7 +25,6 @@ export function AinFigure({ girl, cap, bag, sitting }: { girl?: boolean; cap?: b
       <circle cx="174" cy="104" r="39" fill="#fff" /><circle cx="246" cy="100" r="39" fill="#fff" />
       {girl && <path d="M144 80L128 66M156 68L145 50M266 64L276 46M278 75L294 60" fill="none" stroke="var(--color-ink)" strokeWidth="9" strokeLinecap="round" />}
       {[[180, 108], [240, 104]].map(([x, y]) => <g key={x} className="blink" style={{ transformBox: "fill-box", transformOrigin: "center" }}><ellipse cx={x} cy={y} rx="16" ry="20" fill="var(--color-ink)" /><circle cx={x + 5} cy={y - 8} r="6" fill="#fff" /></g>)}
-      <path d="M190 146Q212 153 234 146Q230 170 212 170Q194 170 190 146Z" fill="var(--color-ink)" /><path d="M201 166Q212 156 223 166Q212 172 201 166Z" fill={PINK} />
       <ellipse cx="150" cy="150" rx="12" ry="8" fill="#ff9db0" /><ellipse cx="268" cy="146" rx="12" ry="8" fill="#ff9db0" />
       {cap && <><path d="M150 34Q206 10 262 28V56Q206 36 150 62Z" fill={HAIR} /><path d="M206-34L318 4L206 40L96 6Z" fill="var(--color-road)" stroke="var(--color-ink)" strokeWidth="7" strokeLinejoin="round" /><path d="M206-34L318 4L206 40Z" fill="var(--color-mint)" /><path d="M206 3L108 14V52" fill="none" stroke="#ffb020" strokeWidth="7" strokeLinecap="round" /><path d="M98 50h20l4 28H94Z" fill="#ffb020" /></>}
       {girl && <g transform="translate(316 118) rotate(14)" fill={PINK} stroke="var(--color-ink)" strokeWidth="7" strokeLinejoin="round"><path d="M0 0L-34-20V20ZM0 0L34-20V20Z" /><circle r="10" /></g>}

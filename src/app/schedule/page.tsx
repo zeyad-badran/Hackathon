@@ -56,7 +56,7 @@ export default function Schedule() {
   const save = (c: ClassItem) => { s.setClasses(s.classes.some((x) => x.id === c.id) ? s.classes.map((x) => (x.id === c.id ? c : x)) : [...s.classes, c]); setEdit(null); };
 
   return (
-    <Screen title="جدولك" nav={false} back={s.confirmed ? "/me" : "/setup"} needs="profile">
+    <Screen title="جدولك" nav={false} back={s.confirmed ? "/me" : "/verify"} needs="card" width="form">
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={read} data-testid="camera" />
       <input ref={gallery} type="file" accept="image/*" hidden onChange={read} data-testid="gallery" />
       {busy ? (

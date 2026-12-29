@@ -17,9 +17,11 @@ export type Trip = {
   pin: string;
   done: number;
 };
-type Data = { profile: Profile | null; classes: ClassItem[]; confirmed: boolean; trips: Trip[] };
+/** How the card was checked: a photo of a card, or the demo card. The photo and the number are not kept. */
+export type CardKind = "read" | "sample";
+type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem[]; confirmed: boolean; trips: Trip[] };
 
-const EMPTY: Data = { profile: null, classes: [], confirmed: false, trips: [] };
+const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [] };
 const KEY = "3atareeqak-v1";
 /** Demo students answer after two seconds. */
 const ANSWER_MS = 2000;
@@ -30,6 +32,7 @@ type Store = Data & {
   query: Query | null;
   matches: Match[];
   setProfile: (p: Profile) => void;
+  setCard: (c: CardKind) => void;
   setClasses: (c: ClassItem[]) => void;
   confirm: () => void;
   ask: (studentId: string, days: Day[]) => void;
@@ -82,13 +85,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const value: Store = {
     ...data, ready, week, query, matches, ask,
+    // A new name needs a new card check.
     // Changing the profile or the schedule changes the matches, so old trips no longer fit.
-    setProfile: (profile) => setData((d) => ({ ...d, profile, trips: d.profile && d.profile.name === profile.name && JSON.stringify(d.profile) === JSON.stringify(profile) ? d.trips : [] })),
+    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify(d.profile) === JSON.stringify(profile) ? d.trips : [] })),
+    setCard: (card) => setData((d) => ({ ...d, card })),
     setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [] })),
     confirm: () => setData((d) => ({ ...d, confirmed: true })),
     updateTrip: (id, patch) => setData((d) => ({ ...d, trips: d.trips.map((t) => (t.studentId === id ? { ...t, ...patch } : t)) })),
     removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id) })),
-    tryDemo: () => setData({ profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false }, classes: DEMO_CLASSES, confirmed: true, trips: [] }),
+    tryDemo: () => setData({ profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
     reset: () => setData(EMPTY),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

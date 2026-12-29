@@ -5,27 +5,30 @@
 
 @theme {
   --font-sans: "Almarai", system-ui, sans-serif;
-  --color-ink: #12302b;
-  --color-road: #0f8a6c;
-  --color-road-dark: #0b6b54;
-  --color-road-soft: #e2f3ed;
-  --color-sun: #ffbe1a;
-  --color-sun-soft: #fff3d1;
-  --color-mint: #2fc39c;
-  --color-page: #f6f8f5;
-  --color-line: #dde4dd;
-  --color-muted: #52635e;
+  --color-ink: #231942;
+  --color-road: #6a3fd1;
+  --color-road-dark: #5530ad;
+  --color-road-soft: #efe9fc;
+  --color-sun: #c6f135;
+  --color-sun-soft: #f1fbd0;
+  --color-mint: #a98bff;
+  --color-page: #f8f6fb;
+  --color-line: #e3ddee;
+  --color-muted: #5f5675;
   --color-stop: #b3341f;
 }
 
 html { background: var(--color-page); color: var(--color-ink); }
 body { font-family: var(--font-sans); line-height: 1.65; -webkit-tap-highlight-color: transparent; }
 button, a, label { touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 3px solid var(--color-road); outline-offset: 2px; border-radius: 8px; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .rise { animation: rise 0.28s ease-out both; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Lime shows better than violet on the dark parts. */
+.bg-ink :focus-visible { outline-color: var(--color-sun); }
 
 /* Labels that stand on the 3D map. */
 .map-pin { display: grid; justify-items: center; font-family: var(--font-sans); pointer-events: none; }

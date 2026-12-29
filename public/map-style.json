@@ -23,7 +23,7 @@
    "id": "bg",
    "type": "background",
    "paint": {
-    "background-color": "#12302b"
+    "background-color": "#231942"
    }
   },
   {
@@ -46,7 +46,7 @@
     false
    ],
    "paint": {
-    "fill-color": "#1a423b"
+    "fill-color": "#251c40"
    }
   },
   {
@@ -69,7 +69,7 @@
     false
    ],
    "paint": {
-    "fill-color": "#236555"
+    "fill-color": "#362860"
    }
   },
   {
@@ -91,7 +91,7 @@
     false
    ],
    "paint": {
-    "fill-color": "#17473a",
+    "fill-color": "#251c42",
     "fill-opacity": 0.7
    }
   },
@@ -101,7 +101,7 @@
    "source": "omt",
    "source-layer": "park",
    "paint": {
-    "fill-color": "#17473a",
+    "fill-color": "#251c42",
     "fill-opacity": 0.7
    }
   },
@@ -111,7 +111,7 @@
    "source": "omt",
    "source-layer": "water",
    "paint": {
-    "fill-color": "#0c2320"
+    "fill-color": "#130e21"
    }
   },
   {
@@ -140,7 +140,7 @@
    },
    "id": "road-minor",
    "paint": {
-    "line-color": "#3a6d64",
+    "line-color": "#483d6a",
     "line-width": [
      "interpolate",
      [
@@ -183,7 +183,7 @@
    },
    "id": "road-mid-case",
    "paint": {
-    "line-color": "#12302b",
+    "line-color": "#231942",
     "line-width": [
      "interpolate",
      [
@@ -226,7 +226,7 @@
    },
    "id": "road-mid",
    "paint": {
-    "line-color": "#4b8478",
+    "line-color": "#5a4e81",
     "line-width": [
      "interpolate",
      [
@@ -270,7 +270,7 @@
    },
    "id": "road-main-case",
    "paint": {
-    "line-color": "#12302b",
+    "line-color": "#231942",
     "line-width": [
      "interpolate",
      [
@@ -314,7 +314,7 @@
    },
    "id": "road-main",
    "paint": {
-    "line-color": "#5f9a8d",
+    "line-color": "#6f6297",
     "line-width": [
      "interpolate",
      [
@@ -354,11 +354,11 @@
       8
      ],
      0,
-     "#5f9f92",
+     "#70629c",
      20,
-     "#74b3a5",
+     "#8577b0",
      60,
-     "#8ac6b8"
+     "#9a8dc3"
     ],
     "fill-extrusion-height": [
      "*",
@@ -414,8 +414,8 @@
     "symbol-spacing": 420
    },
    "paint": {
-    "text-color": "#b9d2cb",
-    "text-halo-color": "#12302b",
+    "text-color": "#c0bad1",
+    "text-halo-color": "#231942",
     "text-halo-width": 1.6
    }
   },
@@ -471,7 +471,7 @@
    },
    "paint": {
     "text-color": "#ffffff",
-    "text-halo-color": "#12302b",
+    "text-halo-color": "#231942",
     "text-halo-width": 2
    }
   }

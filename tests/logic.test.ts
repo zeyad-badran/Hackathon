@@ -1,3 +1,4 @@
+import { checkCard, passed, skeleton } from "@/lib/card";
 import { describe, expect, it } from "vitest";
 import { areaScore, findMatches, gapScore, matchOne, type Query } from "@/lib/matching";
 import { DEMO_CLASSES, SEED } from "@/lib/seed";
@@ -69,4 +70,24 @@ describe("map routes", () => {
       for (let i = 1; i < path.length; i++) expect(meters(path[i - 1], path[i])).toBeGreaterThan(0);
     });
   it("turns the short way round", () => { expect(turn(350, 10, 0.5)).toBe(360); });
+});
+
+describe("university card", () => {
+  const today = new Date(2026, 11, 29);
+  const card = "جامعة العلوم التطبيقية الخاصة\nالاسم: زيد أحمد\nالرقم الجامعي: ٢٠٢٦٠٠٠٠٠\nصالحة لغاية: 30/09/2027";
+  it("accepts a card with the university, the name and a number", () => { expect(passed(checkCard(card, "زيد", today))).toBe(true); });
+  it("accepts an English card for an Arabic name", () => { expect(passed(checkCard("Applied Science Private University\nMohammad Ali\nID 202600000", "محمد", today))).toBe(true); });
+  it("forgives one wrong letter from the reader", () => { expect(checkCard(card.replace("التطبيقية", "التطببقية"), "زيد", today).university).toBe(true); });
+  it("rejects another person's name", () => { expect(passed(checkCard(card, "سارة", today))).toBe(false); });
+  it("rejects another university", () => { expect(passed(checkCard(card.replace("العلوم التطبيقية", "اليرموك"), "زيد", today))).toBe(false); });
+  it("rejects an expired card, and reads both date orders", () => {
+    expect(checkCard(card.replace("2027", "2025"), "زيد", today).expiry).toBe("past");
+    expect(checkCard("Valid until 2027-02-01", "x", today).expiry).toBe("ok");
+    expect(checkCard("Expiry 06/2026", "x", today).expiry).toBe("past");
+  });
+  it("does not take a date of birth for an expiry date", () => { expect(checkCard("تاريخ الميلاد 01/01/2005", "x", today).expiry).toBe("none"); });
+  it("marks the demo card", () => { expect(checkCard("بطاقة نموذج للتجربة", "x", today).sample).toBe(true); });
+  it("compares names across the two alphabets", () => {
+    for (const [a, e] of [["زيد", "Zaid"], ["محمد", "Mohammed"], ["سارة", "Sarah"], ["خالد", "Khaled"], ["قيس", "Qais"], ["عبدالله", "Abdullah"]]) expect(skeleton(a), a).toBe(skeleton(e));
+  });
 });

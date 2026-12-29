@@ -3,6 +3,7 @@ import { ArrowRight, Bot, CalendarDays, House, UserRound, Users } from "lucide-r
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { InstallApp } from "@/components/Pwa";
 import { AREAS } from "@/lib/areas";
 import { useStore } from "@/lib/store";
 import { DAY_NAMES, fmt, gapText } from "@/lib/time";
@@ -34,7 +35,7 @@ export const Card = ({ className = "", ...p }: React.ComponentProps<"section">) 
 );
 
 export const DemoTag = ({ text = "بيانات تجريبية" }: { text?: string }) => (
-  <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-[#6b4a00]">{text}</span>
+  <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-[#3d4f00]">{text}</span>
 );
 
 export const Avatar = ({ name, size = 48 }: { name: string; size?: number }) => (
@@ -101,25 +102,42 @@ const NAV = [
   { href: "/me", label: "حسابي", Icon: UserRound },
 ];
 
-export function Screen({ title, back, nav = true, needs = "schedule", children }: {
-  title: string; back?: string; nav?: boolean; needs?: "nothing" | "profile" | "schedule"; children: React.ReactNode;
+const WIDTH = { form: "lg:max-w-xl", read: "lg:max-w-3xl", wide: "lg:max-w-6xl" };
+
+/** The page frame. Phones get tabs at the bottom, large screens get a side menu. */
+export function Screen({ title, back, nav = true, needs = "schedule", width = "wide", children }: {
+  title: string; back?: string; nav?: boolean; needs?: "nothing" | "profile" | "card" | "schedule"; width?: keyof typeof WIDTH; children: React.ReactNode;
 }) {
   const s = useStore();
   const router = useRouter();
   const path = usePathname();
-  const missing = !s.ready ? null : needs !== "nothing" && !s.profile ? "/setup" : needs === "schedule" && !(s.confirmed && s.classes.length) ? "/schedule" : null;
+  const planned = s.confirmed && s.classes.length > 0;
+  const missing = !s.ready || needs === "nothing" ? null : !s.profile ? "/setup" : needs !== "profile" && !s.card ? "/verify" : needs === "schedule" && !planned ? "/schedule" : null;
   useEffect(() => { if (missing) router.replace(missing); }, [missing, router]);
   const show = s.ready && !missing;
+  const side = s.ready && !!s.profile && !!s.card && planned;
+  const here = (href: string) => path === href || (href === "/matches" && path.startsWith("/match/")) || (href === "/trips" && path.startsWith("/trip/"));
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-page/95 px-4 backdrop-blur">
-        {back ? <Link href={back} aria-label="رجوع" className="-ms-2 grid size-11 place-items-center"><ArrowRight size={22} /></Link>
-          : <img src="/brand/logo-mark.svg" alt="عطريقك" width={38} height={38} />}
-        <h1 className="grow text-xl font-extrabold">{title}</h1>
-      </header>
-      <main className={`grow px-4 ${nav ? "pb-28" : "pb-8"}`}>{show ? children : <p className="py-20 text-center text-muted">لحظة...</p>}</main>
+    <div className={side ? "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]" : ""}>
+      {side && (
+        <aside className="sticky top-0 hidden h-dvh flex-col bg-ink p-5 text-white lg:flex">
+          <Link href="/" className="px-2 py-3"><img src="/brand/logo-full-dark.png" alt="عطريقك" className="w-40" /></Link>
+          <nav aria-label="القائمة" className="mt-6"><ul className="grid gap-1.5">
+            {NAV.map(({ href, label, Icon }) => <li key={href}><Link href={href} aria-current={here(href) ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-2xl px-4 font-bold ${here(href) ? "bg-sun text-ink" : "text-white/80 hover:bg-white/10 hover:text-white"}`}><Icon size={21} />{label}</Link></li>)}
+          </ul></nav>
+          <div className="mt-auto grid gap-3"><InstallApp className="bg-white/10 text-white" /><p className="px-2 text-sm text-white/65">نسخة تجريبية. الزملاء والمشاوير محاكاة.</p></div>
+        </aside>
+      )}
+      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col ${WIDTH[width]}`}>
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-page/95 px-4 backdrop-blur lg:h-20 lg:px-8">
+          {back ? <Link href={back} aria-label="رجوع" className="-ms-2 grid size-11 place-items-center"><ArrowRight size={22} /></Link>
+            : <img src="/brand/logo-mark.svg" alt="عطريقك" width={38} height={38} className={side ? "lg:hidden" : ""} />}
+          <h1 className="grow text-xl font-extrabold lg:text-2xl">{title}</h1>
+        </header>
+        <main className={`grow px-4 lg:px-8 lg:pb-12 ${nav ? "pb-28" : "pb-8"}`}>{show ? children : <p className="py-20 text-center text-muted">لحظة...</p>}</main>
+      </div>
       {nav && (
-        <nav aria-label="التنقل" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+        <nav aria-label="التنقل" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           <ul className="mx-auto flex max-w-md">
             {NAV.map(({ href, label, Icon }) => {
               const on = path === href;

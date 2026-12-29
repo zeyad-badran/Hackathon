@@ -37,10 +37,10 @@ function car(c: LngLat, dir: number, zoom: number) {
   return {
     type: "FeatureCollection" as const,
     features: [
-      ...[1.35, -1.35].flatMap((x) => [-0.88, 0.88].map((y) => part("#0a1e1b", x + 0.38, x - 0.38, 0.16, 0, 0.6, y))),
-      part("#ffbe1a", 2.2, -2.2, 0.92, 0.25, 0.85),
-      part("#0a1e1b", 0.95, -1.5, 0.8, 0.85, 1.32),
-      part("#ffbe1a", 0.62, -1.25, 0.74, 1.32, 1.46),
+      ...[1.35, -1.35].flatMap((x) => [-0.88, 0.88].map((y) => part("#100c1c", x + 0.38, x - 0.38, 0.16, 0, 0.6, y))),
+      part("#c6f135", 2.2, -2.2, 0.92, 0.25, 0.85),
+      part("#100c1c", 0.95, -1.5, 0.8, 0.85, 1.32),
+      part("#c6f135", 0.62, -1.25, 0.74, 1.32, 1.46),
       part("#ffffff", 2.26, 2.05, 0.2, 0.45, 0.7, -0.62), part("#ffffff", 2.26, 2.05, 0.2, 0.45, 0.7, 0.62),
       part("#e5482d", -2.05, -2.26, 0.2, 0.5, 0.72, -0.62), part("#e5482d", -2.05, -2.26, 0.2, 0.5, 0.72, 0.62),
     ],
@@ -92,9 +92,9 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
         m.addSource("route", { type: "geojson", data: lineOf(path) });
         m.addSource("done", { type: "geojson", data: lineOf([path[0], path[0]]) });
         const round = { "line-cap": "round", "line-join": "round" } as const;
-        m.addLayer({ id: "route-glow", type: "line", source: "route", layout: round, paint: { "line-color": "#2fc39c", "line-width": 22, "line-opacity": 0.22, "line-blur": 8 } }, roads);
-        m.addLayer({ id: "route", type: "line", source: "route", layout: round, paint: { "line-color": "#2fc39c", "line-width": 9 } }, roads);
-        m.addLayer({ id: "done", type: "line", source: "done", layout: round, paint: { "line-color": "#ffbe1a", "line-width": 9 } }, roads);
+        m.addLayer({ id: "route-glow", type: "line", source: "route", layout: round, paint: { "line-color": "#a98bff", "line-width": 22, "line-opacity": 0.22, "line-blur": 8 } }, roads);
+        m.addLayer({ id: "route", type: "line", source: "route", layout: round, paint: { "line-color": "#a98bff", "line-width": 9 } }, roads);
+        m.addLayer({ id: "done", type: "line", source: "done", layout: round, paint: { "line-color": "#c6f135", "line-width": 9 } }, roads);
         m.addSource("car", { type: "geojson", data: car(path[0], t.heading(0), m.getZoom()) });
         m.addLayer({ id: "car", type: "fill-extrusion", source: "car", paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"], "fill-extrusion-height": ["get", "top"], "fill-extrusion-vertical-gradient": false } });
         meet.current = new gl.Marker({ element: pin("نقطة اللقاء", "sun"), anchor: "bottom" }).setLngLat(t.point(MEET_AT)).addTo(m);

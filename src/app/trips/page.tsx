@@ -12,7 +12,7 @@ export default function Trips() {
     <Screen title="مشاويري">
       <div className="flex items-center justify-between"><p className="font-bold">خطة الأسبوع، وبتتكرر كل أسبوع</p><DemoTag text="محاكاة" /></div>
       {pending > 0 && <p role="status" className="mt-3 rounded-2xl bg-sun-soft p-3 text-center font-bold">بنستنى {pending === 1 ? "رد واحد" : `${pending} ردود`}...</p>}
-      <div className="mt-3 grid gap-3">{DAYS.filter((d) => s.week[d]).map((d) => {
+      <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:gap-5">{DAYS.filter((d) => s.week[d]).map((d) => {
         const [main, ...backup] = tripsForDay(s.trips, d);
         const mate = main && student(main.studentId);
         return (
@@ -25,7 +25,7 @@ export default function Trips() {
           </Card>
         );
       })}</div>
-      {!s.trips.length && <LinkBtn href="/matches" className="mt-4">شوف الزملاء</LinkBtn>}
+      {!s.trips.length && <LinkBtn href="/matches" className="mt-4 lg:!w-auto">شوف الزملاء</LinkBtn>}
     </Screen>
   );
 }

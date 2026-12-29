@@ -86,7 +86,7 @@ export default function TripPage() {
   };
 
   if (cancelled) return (
-    <Screen title="تغيّرت الخطة" back="/trips" nav={false}>
+    <Screen title="تغيّرت الخطة" back="/trips" nav={false} width="form">
       <div className="rounded-3xl bg-sun-soft p-5"><b className="text-xl">{mate.name} {by(mate, "اعتذر", "اعتذرت")} عن {DAY_NAMES[day]}</b><p className="mt-1">باقي أيامكم زي ما هي. هاي الحلول لهاليوم:</p></div>
       <div className="mt-4 grid gap-3">
         {backup.map((t) => { const b = student(t.studentId)!; return <Card key={b.id} className="flex items-center gap-3"><Avatar name={b.name} /><div className="grow"><b className="block text-lg">{b.name}</b><span className="text-sm text-muted">احتياط، والموافقة موجودة</span></div><LinkBtn href={`/trip/${b.id}?day=${day}`} className="!w-auto shrink-0 whitespace-nowrap">روحوا سوا</LinkBtn></Card>; })}
@@ -100,7 +100,8 @@ export default function TripPage() {
 
   return (
     <Screen title={`مشوار ${DAY_NAMES[day]}`} back="/trips" nav={false}>
-      <section className={`relative -mx-4 min-h-80 overflow-hidden bg-ink text-white ${stage === "coming" || stage === "riding" ? "h-[calc(100dvh-9.5rem)]" : "h-[54dvh]"}`}>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+      <section className={`relative -mx-4 min-h-80 lg:sticky lg:top-20 lg:mx-0 lg:!h-[calc(100dvh-7.5rem)] lg:rounded-3xl overflow-hidden bg-ink text-white ${stage === "coming" || stage === "riding" ? "h-[calc(100dvh-9.5rem)]" : "h-[54dvh]"}`}>
         {flat ? <div className="grid h-full place-items-center px-5"><svg viewBox="0 0 340 92" className="mt-3 w-full" aria-hidden>
           <path d="M325 14C240 14 240 46 180 46" fill="none" stroke="var(--color-sun)" strokeWidth="9" strokeLinecap="round" />
           <path d="M325 78C240 78 240 46 180 46H30" fill="none" stroke="var(--color-mint)" strokeWidth="9" strokeLinecap="round" />
@@ -113,6 +114,7 @@ export default function TripPage() {
           <p className="text-sm text-muted">{left !== null ? `باقي ${left <= 1 ? "دقيقة" : left === 2 ? "دقيقتين" : left <= 10 ? `${left} دقايق` : `${left} دقيقة`}` : `حوالي ${ROUTES[s.profile.area].km} كم من ${AREAS[s.profile.area].name}`} · محاكاة</p>
         </div>
       </section>
+      <div className="lg:[&>*:first-child]:mt-0">
 
       {stage === "ready" && <div className="mt-4 grid gap-3">
         <Btn kind="sun" onClick={() => setStage("coming")}>شوف المشوار 3D</Btn>
@@ -122,7 +124,6 @@ export default function TripPage() {
           <p className="mt-2 text-sm text-muted">حسبنا 20 دقيقة زيادة للأزمة والمشي للقاعة.</p>
         </Card>
         <Card><b>نقطة اللقاء</b><p className="text-sm text-muted">مكان عام بس، مش عنوان البيت.</p><div className="mt-2 grid gap-2">{MEETING_POINTS.map((p) => <Chip key={p} on={trip.meeting === p} onClick={() => s.updateTrip(id, { meeting: p })} className="text-start">{p}</Chip>)}</div></Card>
-        
         <Btn kind="soft" onClick={() => { s.updateTrip(id, { off: [...trip.off, day] }); setCancelled(true); }}>جرّب: {mate.name} {by(mate, "اعتذر", "اعتذرت")} الصبح</Btn>
         <button className="min-h-11 font-bold text-stop underline underline-offset-4" onClick={() => { s.removeTrip(id); router.push("/trips"); }}>إلغاء الاتفاق مع {mate.name}</button>
       </div>}
@@ -145,6 +146,7 @@ export default function TripPage() {
         <a href={`https://wa.me/?text=${encodeURIComponent(family)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-white font-bold"><Share2 size={18} />طمّن أهلك</a>
         <a href="tel:911" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-stop/30 bg-white font-bold text-stop"><ShieldAlert size={18} />طوارئ 911<Phone size={14} /></a>
       </div>}
+      </div></div>
     </Screen>
   );
 }

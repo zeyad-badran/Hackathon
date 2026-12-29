@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Ain } from "@/components/Ain";
 import { Avatar, Card, DemoTag, LinkBtn, Screen } from "@/components/ui";
 import { student, tripsForDay, useStore } from "@/lib/store";
 import { DAY_NAMES, fmt } from "@/lib/time";
@@ -11,7 +12,7 @@ export default function Trips() {
   return (
     <Screen title="مشاويري">
       <div className="flex items-center justify-between"><p className="font-bold">خطة الأسبوع، وبتتكرر كل أسبوع</p><DemoTag text="محاكاة" /></div>
-      {pending > 0 && <p role="status" className="mt-3 rounded-2xl bg-sun-soft p-3 text-center font-bold">بنستنى {pending === 1 ? "رد واحد" : `${pending} ردود`}...</p>}
+      {pending > 0 && <div role="status" className="mt-3 flex items-center justify-center gap-3 rounded-2xl bg-sun-soft px-3 py-1 font-bold"><Ain pose="waiting" size={84} />بنستنى {pending === 1 ? "رد واحد" : `${pending} ردود`}...</div>}
       <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:gap-5">{DAYS.filter((d) => s.week[d]).map((d) => {
         const [main, ...backup] = tripsForDay(s.trips, d);
         const mate = main && student(main.studentId);

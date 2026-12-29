@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Ain } from "@/components/Ain";
 import { Btn, Chip, Screen } from "@/components/ui";
 import { AREAS, AREA_IDS } from "@/lib/areas";
 import { WAITS } from "@/lib/saved";
@@ -23,6 +24,7 @@ export default function Setup() {
         s.setProfile({ ...(p as Profile), name: p.name!.trim().split(/\s+/)[0] });
         router.push(!s.card || s.profile?.name !== p.name!.trim().split(/\s+/)[0] ? "/verify" : s.confirmed ? "/home" : "/schedule");
       }}>
+        <div className="flex items-center gap-3 rounded-3xl bg-road-soft pe-4 ps-2"><Ain pose="hello" size={116} /><p className="font-bold">مرحبا، أنا عين.<span className="block font-normal text-muted">كم سؤال وبلاقيلك زميل عطريقك.</span></p></div>
         <label className="block"><b>اسمك الأول</b>
           <input value={p.name} maxLength={20} autoComplete="given-name" onChange={(e) => setP({ ...p, name: e.target.value })} className="mt-2 h-13 w-full rounded-2xl border border-line bg-white px-4 text-lg" />
           <Miss when={!p.name?.trim()} />

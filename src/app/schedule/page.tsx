@@ -1,7 +1,8 @@
 "use client";
-import { Camera, Hand, Images, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
+import { Camera, Hand, Images, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Ain } from "@/components/Ain";
 import { ClassPicker } from "@/components/ClassPicker";
 import { Btn, Card, Chip, Screen } from "@/components/ui";
 import { DEMO_CLASSES } from "@/lib/seed";
@@ -60,10 +61,10 @@ export default function Schedule() {
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={read} data-testid="camera" />
       <input ref={gallery} type="file" accept="image/*" hidden onChange={read} data-testid="gallery" />
       {busy ? (
-        <div role="status" className="grid place-items-center gap-4 py-24 text-center"><LoaderCircle size={44} className="animate-spin text-road" /><b className="text-lg">عم نقرأ جدولك...</b><p className="text-muted">بنمسح الصورة أول ما نخلص.</p></div>
+        <div role="status" className="grid place-items-center gap-3 py-12 text-center"><Ain pose="reading" size={190} /><b className="text-lg">عم نقرأ جدولك...</b><p className="text-muted">بنمسح الصورة أول ما نخلص.</p></div>
       ) : !s.classes.length && !edit ? (
         <div className="grid gap-3 pt-2">
-          <p className="mb-2 text-lg">ما في داعي تكتب إشي. اختار الأسهل إلك:</p>
+          <div className="flex items-center gap-2"><Ain pose="schedule" size={112} /><p className="text-lg">ما في داعي تكتب إشي. اختار الأسهل إلك:</p></div>
           {error && <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{error}</p>}
           <button onClick={() => camera.current?.click()} className="flex items-center gap-4 rounded-3xl bg-ink p-5 text-start text-white"><Camera size={34} className="shrink-0 text-sun" /><span><b className="block text-xl">صوّر الجدول</b><span className="text-white/75">بنقرأ المواد والأوقات عنك</span></span></button>
           {[{ I: Images, t: "اختار صورة", d: "لقطة شاشة من موقع الجامعة", f: () => gallery.current?.click() }, { I: Hand, t: "ركّبه بالكبس", d: "3 كبسات لكل مادة، بدون كتابة", f: () => setEdit("new" as const) }].map(({ I, t, d, f }) => (

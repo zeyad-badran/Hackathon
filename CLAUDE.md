@@ -34,6 +34,13 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 - Present demo students as real users.
 - Add payments, prices or fare sharing, live GPS tracking or student-to-student chat.
 
+## Character
+
+- His name is عين. He is the letter ع with a road for a body. The pictures are in `public/ain/`, and `src/components/Ain.tsx` shows them.
+- Each moment has its own picture: hello (main look, graduation cap), assistant and thinking (sunglasses and headphones, always on lime), card, reading, schedule, loading, waiting, match, empty, guide (meeting point), driver (the ride), code, done, sorry, nashmi (shemagh).
+- Do not use one picture for a different moment, and do not add a second character.
+- When you add a picture, add its name to `AinPose` and to the list in `public/sw.js`.
+
 ## Web and app
 
 - One Next.js app is both. Phones get bottom tabs, screens from 1024 px get a side menu (`Screen` in `src/components/ui.tsx`). Check every change at 390 px and 1440 px.

@@ -1,8 +1,9 @@
 "use client";
-import { CalendarPlus, Check, Phone, Share2, ShieldAlert } from "lucide-react";
+import { CalendarPlus, Phone, Share2, ShieldAlert } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Ain } from "@/components/Ain";
 import { Avatar, Btn, Card, Chip, LinkBtn, Report, Screen } from "@/components/ui";
 import { AREAS, MEETING_POINTS } from "@/lib/areas";
 import { calendarFile } from "@/lib/ics";
@@ -19,7 +20,7 @@ const DRIVE_MS = { coming: 7000, riding: 16000 };
 const PIN_WAIT_MS = 5000;
 const MEET = 0.16;
 
-const RideMap = dynamic(() => import("@/components/RideMap"), { ssr: false });
+const RideMap = dynamic(() => import("@/components/RideMap"), { ssr: false, loading: () => <div className="grid h-full place-items-center"><Ain pose="loading" size={150} /></div> });
 
 export default function TripPage() {
   const { id } = useParams<{ id: string }>();
@@ -97,7 +98,7 @@ export default function TripPage() {
 
   if (cancelled) return (
     <Screen title="تغيّرت الخطة" back="/trips" nav={false} width="form">
-      <div className="rounded-3xl bg-sun-soft p-5"><b className="text-xl">{mate.name} {by(mate, "اعتذر", "اعتذرت")} عن {DAY_NAMES[day]}</b><p className="mt-1">باقي أيامكم زي ما هي. هاي الحلول لهاليوم:</p></div>
+      <div className="flex items-center gap-3 rounded-3xl bg-sun-soft p-4"><Ain pose="sorry" size={120} /><div><b className="text-xl">{mate.name} {by(mate, "اعتذر", "اعتذرت")} عن {DAY_NAMES[day]}</b><p className="mt-1">باقي أيامكم زي ما هي. هاي الحلول لهاليوم:</p></div></div>
       <div className="mt-4 grid gap-3">
         {backup.map((t) => { const b = student(t.studentId)!; return <Card key={b.id} className="flex items-center gap-3"><Avatar name={b.name} /><div className="grow"><b className="block text-lg">{b.name}</b><span className="text-sm text-muted">احتياط، والموافقة موجودة</span></div><LinkBtn href={`/trip/${b.id}?day=${day}`} className="!w-auto shrink-0 whitespace-nowrap">روحوا سوا</LinkBtn></Card>; })}
         {!backup.length && fresh.map((m) => <Card key={m.student.id} className="flex items-center gap-3"><Avatar name={m.student.name} /><div className="grow"><b className="block text-lg">{m.student.name}</b><span className="text-sm text-muted">توافق {m.percent}%</span></div><Btn className="!w-auto shrink-0" onClick={() => { s.ask(m.student.id, m.goodDays); router.push("/trips"); }}>اطلب</Btn></Card>)}
@@ -119,9 +120,12 @@ export default function TripPage() {
           <circle r="12" fill="#fff" stroke="var(--color-ink)" strokeWidth="5" style={{ transform: `translate(${[325, 250, 180, 95, 30][at]}px,${[14, 27, 46, 46, 46][at]}px)`, transition: `transform ${stage === "ready" ? 0 : 1.6}s ease-in-out` }} />
         </svg></div>
           : <RideMap area={s.profile.area} leg={LEGS[stage]} follow={stage !== "ready" && stage !== "done"} meetLabel={trip.meeting} onProgress={setSeen} onFail={() => setFlat(true)} />}
-        <div className="pointer-events-none absolute start-3 top-3 max-w-[72%] rounded-2xl bg-white px-4 py-2.5 text-ink shadow-lg">
+        <div className="pointer-events-none absolute start-3 top-3 flex max-w-[78%] items-center gap-2 rounded-2xl bg-white py-1.5 pe-4 ps-2 text-ink shadow-lg">
+          <Ain pose={stage === "ready" ? "guide" : stage === "arrived" ? "code" : stage === "done" ? "done" : "driver"} size={60} />
+          <div>
           <p aria-live="polite" className="text-lg font-extrabold leading-7">{LABEL[stage]}</p>
           <p className="text-sm text-muted">{left !== null ? `باقي ${left <= 1 ? "دقيقة" : left === 2 ? "دقيقتين" : left <= 10 ? `${left} دقايق` : `${left} دقيقة`}` : `حوالي ${ROUTES[s.profile.area].km} كم من ${AREAS[s.profile.area].name}`} · محاكاة</p>
+          </div>
         </div>
       </section>
       <div className="lg:[&>*:first-child]:mt-0">
@@ -134,14 +138,14 @@ export default function TripPage() {
           <p className="mt-2 text-sm text-muted">حسبنا 20 دقيقة زيادة للأزمة والمشي للقاعة.{s.pledge ? ` ووعدت تستنى لحد ${s.pledge.minutes} ${s.pledge.minutes > 10 ? "دقيقة" : "دقايق"} إذا تأخر الثاني.` : ""}</p>
           <Btn kind="soft" className="mt-3" onClick={saveCalendar}><CalendarPlus size={19} />ضيف أيامكم على التقويم</Btn>
         </Card>
-        <Card><b>نقطة اللقاء</b><p className="text-sm text-muted">مكان عام بس، مش عنوان البيت.</p><div className="mt-2 grid gap-2">{MEETING_POINTS.map((p) => <Chip key={p} on={trip.meeting === p} onClick={() => s.updateTrip(id, { meeting: p })} className="text-start">{p}</Chip>)}</div></Card>
+        <Card><div className="flex items-center gap-2"><div className="grow"><b>نقطة اللقاء</b><p className="text-sm text-muted">مكان عام بس، مش عنوان البيت.</p></div><Ain pose="guide" size={84} className="-my-2" /></div><div className="mt-2 grid gap-2">{MEETING_POINTS.map((p) => <Chip key={p} on={trip.meeting === p} onClick={() => s.updateTrip(id, { meeting: p })} className="text-start">{p}</Chip>)}</div></Card>
         <Btn kind="soft" onClick={() => { s.updateTrip(id, { off: [...trip.off, day] }); setCancelled(true); }}>جرّب: {mate.name} {by(mate, "اعتذر", "اعتذرت")} الصبح</Btn>
         <button className="min-h-11 font-bold text-stop underline underline-offset-4" onClick={() => { s.removeTrip(id); router.push("/trips"); }}>إلغاء الاتفاق مع {mate.name}</button>
         <Report id={id} name={mate.name} onDone={() => router.push("/trips")} />
       </div>}
 
       {stage === "arrived" && <Card className="mt-4 text-center">
-        <b>{iDrive ? `اكتب الرمز اللي مع ${mate.name}` : `اعطي هالرمز لـ ${mate.name} قبل ما تطلع`}</b>
+        <Ain pose="code" size={110} className="mx-auto" /><b>{iDrive ? `اكتب الرمز اللي مع ${mate.name}` : `اعطي هالرمز لـ ${mate.name} قبل ما تطلع`}</b>
         <p dir="ltr" className="my-2 text-5xl font-extrabold tracking-[.25em]">{iDrive ? typed.padEnd(4, "•") : trip.pin}</p>
         {iDrive ? <>
           <p className="text-sm text-muted">{mate.name} {by(mate, "بحكيلك", "بتحكيلك")}: الرمز <bdi dir="ltr">{trip.pin}</bdi> (محاكاة)</p>
@@ -150,7 +154,7 @@ export default function TripPage() {
       </Card>}
 
       {stage === "done" && <div className="mt-4 grid gap-3">
-        <Card className="text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-road text-white"><Check size={30} /></span><b className="mt-2 block text-xl">المشوار خلص</b><p className="text-muted">الرجعة الساعة {fmt(s.week[day]!.end)}{mate.week[day] && mate.week[day]!.end !== s.week[day]!.end ? `، و${mate.name} ${by(mate, "بخلص", "بتخلص")} ${fmt(mate.week[day]!.end)}` : ""}</p></Card>
+        <Card className="text-center"><Ain pose="done" size={170} className="mx-auto" /><b className="mt-2 block text-xl">المشوار خلص</b><p className="text-muted">الرجعة الساعة {fmt(s.week[day]!.end)}{mate.week[day] && mate.week[day]!.end !== s.week[day]!.end ? `، و${mate.name} ${by(mate, "بخلص", "بتخلص")} ${fmt(mate.week[day]!.end)}` : ""}</p></Card>
         <LinkBtn href="/home">تمام</LinkBtn><Btn kind="soft" onClick={() => { setTyped(""); setStage("ready"); }}>عيد المحاكاة</Btn>
       </div>}
 

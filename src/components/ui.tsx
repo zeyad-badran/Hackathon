@@ -3,6 +3,7 @@ import { ArrowRight, Bot, CalendarDays, ChevronDown, House, Moon, UserRound, Use
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Loading } from "@/components/Ain";
 import { InstallApp } from "@/components/Pwa";
 import { AREAS } from "@/lib/areas";
 import { gapScore } from "@/lib/matching";
@@ -115,7 +116,7 @@ export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode })
 const NAV = [
   { href: "/home", label: "الرئيسية", Icon: House },
   { href: "/matches", label: "زملاء", Icon: Users },
-  { href: "/assistant", label: "المساعد", Icon: Bot },
+  { href: "/assistant", label: "اسأل عين", Icon: Bot },
   { href: "/trips", label: "مشاويري", Icon: CalendarDays },
   { href: "/me", label: "حسابي", Icon: UserRound },
 ];
@@ -188,7 +189,7 @@ export function Screen({ title, back, nav = true, needs = "schedule", width = "w
             : <img src="/brand/logo-mark.svg" alt="عطريقك" width={38} height={38} className={side ? "lg:hidden" : ""} />}
           <h1 className="grow text-xl font-extrabold lg:text-2xl">{title}</h1>
         </header>
-        <main className={`grow px-4 lg:px-8 lg:pb-12 ${nav ? "pb-28" : "pb-8"}`}>{show ? children : <p className="py-20 text-center text-muted">لحظة...</p>}</main>
+        <main className={`grow px-4 lg:px-8 lg:pb-12 ${nav ? "pb-28" : "pb-8"}`}>{show ? children : <Loading text="لحظة..." />}</main>
       </div>
       <PromiseSheet />
       {nav && (

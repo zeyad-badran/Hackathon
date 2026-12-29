@@ -1,7 +1,8 @@
 "use client";
-import { CalendarDays, HandCoins, IdCard, KeyRound, MapPin, UserRoundCheck, Users } from "lucide-react";
+import { HandCoins, KeyRound, MapPin, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Ain, type AinPose } from "@/components/Ain";
 import { InstallApp } from "@/components/Pwa";
 import { Btn, LinkBtn } from "@/components/ui";
 import { useStore } from "@/lib/store";
@@ -11,10 +12,10 @@ const FACTS = [
   { n: "26 من 41", t: "بشاركوا الطريق مع طالب موثوق" },
   { n: "8 من 41", t: "دوّروا على حدا يروح معهم وما لاقوا" },
 ];
-const STEPS = [
-  { I: IdCard, t: "صوّر بطاقتك", d: "بنتأكد إنك طالب. الصورة بتنقرأ على جهازك وبتنمسح." },
-  { I: CalendarDays, t: "حط جدولك", d: "صورة أو كم كبسة. ما في داعي تكتب إشي." },
-  { I: Users, t: "لاقي زميلك", d: "زميل من منطقتك وبنفس وقتك، ومعه احتياط إذا اعتذر." },
+const STEPS: { pose: AinPose; t: string; d: string }[] = [
+  { pose: "card", t: "صوّر بطاقتك", d: "بنتأكد إنك طالب. الصورة بتنقرأ على جهازك وبتنمسح." },
+  { pose: "schedule", t: "حط جدولك", d: "صورة أو كم كبسة. ما في داعي تكتب إشي." },
+  { pose: "match", t: "لاقي زميلك", d: "زميل من منطقتك وبنفس وقتك، ومعه احتياط إذا اعتذر." },
 ];
 const SAFE = [
   { I: UserRoundCheck, t: "للطلاب بس", d: "ما حدا بشوف الزملاء قبل فحص البطاقة." },
@@ -26,13 +27,13 @@ const SAFE = [
 /** Two students, two roads, one meeting point. */
 const Roads = () => (
   <div className="relative">
-    <svg viewBox="0 0 360 150" className="w-full" aria-hidden>
-      <path d="M370 18C250 18 250 75 150 75H62" fill="none" stroke="var(--color-sun)" strokeWidth="16" />
-      <path d="M370 132C250 132 250 75 150 75H62" fill="none" stroke="var(--color-mint)" strokeWidth="16" />
-      <path d="M62 88C46 66 36 56 36 42a26 26 0 0 1 52 0c0 14-10 24-26 46Z" fill="#fff" /><circle cx="62" cy="42" r="10" fill="var(--color-ink)" />
+    <svg viewBox="0 -30 360 210" className="w-full" aria-hidden>
+      <path d="M370 18C250 18 250 75 168 75H152" fill="none" stroke="var(--color-sun)" strokeWidth="16" strokeLinecap="round" />
+      <path d="M370 132C250 132 250 75 168 75H152" fill="none" stroke="var(--color-mint)" strokeWidth="16" strokeLinecap="round" />
     </svg>
-    <span className="absolute end-auto start-[2%] top-[25%] rounded-xl bg-white px-3 py-1 text-sm font-bold text-ink lg:text-base">إنت · أحد 9:00</span>
-    <span className="absolute bottom-[25%] start-[2%] rounded-xl bg-white px-3 py-1 text-sm font-bold text-ink lg:text-base">زميلك · أحد 9:00</span>
+    <img src="/ain/hello.svg" alt="عين، شخصية عطريقك" className="absolute end-[1%] top-[-6%] w-[49%]" />
+    <span className="absolute end-auto start-[2%] top-[30%] rounded-xl bg-white px-3 py-1 text-sm font-bold text-ink lg:text-base">إنت · أحد 9:00</span>
+    <span className="absolute bottom-[30%] start-[2%] rounded-xl bg-white px-3 py-1 text-sm font-bold text-ink lg:text-base">زميلك · أحد 9:00</span>
   </div>
 );
 
@@ -67,12 +68,12 @@ export default function Welcome() {
 
       <section className="mx-auto max-w-md px-6 py-14 lg:max-w-6xl lg:px-8 lg:py-20">
         <h2 className="text-2xl font-extrabold lg:text-3xl">كيف بتزبط؟</h2>
-        <ol className="mt-6 grid gap-4 lg:grid-cols-3 lg:gap-6">{STEPS.map(({ I, t, d }, i) => <li key={t} className="rounded-3xl border border-line bg-white p-6"><div className="flex items-center justify-between"><I size={34} className="text-road" /><span className="text-3xl font-extrabold text-mint">{i + 1}</span></div><h3 className="mt-4 text-xl font-extrabold">{t}</h3><p className="mt-1 text-muted">{d}</p></li>)}</ol>
+        <ol className="mt-6 grid gap-4 lg:grid-cols-3 lg:gap-6">{STEPS.map(({ pose, t, d }, i) => <li key={t} className="rounded-3xl border border-line bg-white p-6"><div className="flex items-start justify-between"><Ain pose={pose} size={132} className="-ms-2" /><span className="text-3xl font-extrabold text-mint">{i + 1}</span></div><h3 className="mt-4 text-xl font-extrabold">{t}</h3><p className="mt-1 text-muted">{d}</p></li>)}</ol>
       </section>
 
       <section className="mx-auto max-w-md px-6 pb-14 lg:max-w-6xl lg:px-8 lg:pb-20">
         <div className="rounded-3xl bg-road-soft p-6 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-10 lg:p-10">
-          <h2 className="text-2xl font-extrabold lg:text-3xl">مين اللي بالسيارة معك؟</h2>
+          <div><h2 className="text-2xl font-extrabold lg:text-3xl">مين اللي بالسيارة معك؟</h2><Ain pose="nashmi" size={220} className="mx-auto mt-4 lg:mx-0" /></div>
           <ul className="mt-6 grid gap-5 lg:mt-0">{SAFE.map(({ I, t, d }) => <li key={t} className="flex gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-road text-white"><I size={24} /></span><div><h3 className="text-lg font-extrabold">{t}</h3><p className="text-muted">{d}</p></div></li>)}</ul>
         </div>
       </section>

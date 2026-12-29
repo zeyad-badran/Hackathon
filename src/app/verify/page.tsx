@@ -1,7 +1,8 @@
 "use client";
-import { Camera, Check, IdCard, LoaderCircle, Lock, X } from "lucide-react";
+import { Camera, Check, Lock, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ain } from "@/components/Ain";
 import { Btn, Card, DemoTag, Screen } from "@/components/ui";
 import { checkCard, passed, type CardResult } from "@/lib/card";
 import { readCard, sampleCard, toCanvas } from "@/lib/readCard";
@@ -66,9 +67,8 @@ export default function Verify() {
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} data-testid="card" />
       {step === "start" && <div className="grid gap-4 pt-2">
         <div className="rounded-3xl bg-ink p-6 text-white">
-          <IdCard size={44} className="text-sun" />
-          <h2 className="mt-3 text-2xl font-extrabold leading-9">التطبيق للطلاب بس</h2>
-          <p className="mt-1 text-white/80">صوّر بطاقتك عشان الكل يعرف إنه اللي معه بالسيارة طالب من الجامعة.</p>
+          <div className="flex items-center gap-2"><div className="grow"><h2 className="text-2xl font-extrabold leading-9">التطبيق للطلاب بس</h2>
+          <p className="mt-1 text-white/80">صوّر بطاقتك عشان الكل يعرف إنه اللي معه بالسيارة طالب من الجامعة.</p></div><Ain pose="card" size={140} className="-me-4" /></div>
           <Btn kind="sun" className="mt-5" onClick={open}><Camera size={20} />صوّر البطاقة</Btn>
         </div>
         {error && <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{error}</p>}
@@ -83,17 +83,18 @@ export default function Verify() {
         <Btn kind="soft" onClick={() => { stop(); setStep("start"); }}>إلغاء</Btn>
       </div>}
 
-      {step === "reading" && <div role="status" className="grid place-items-center gap-4 py-24 text-center">
-        <LoaderCircle size={44} className="animate-spin text-road" /><b className="text-lg">عم نقرأ البطاقة على جهازك...</b>
+      {step === "reading" && <div role="status" className="grid place-items-center gap-4 py-12 text-center">
+        <Ain pose="reading" size={190} /><b className="text-lg">عم نقرأ البطاقة على جهازك...</b>
         <div className="h-2 w-56 overflow-hidden rounded-full bg-road-soft"><div className="h-full bg-road transition-all" style={{ width: `${Math.max(6, share * 100)}%` }} /></div>
         <p className="text-sm text-muted">أول مرة بتاخد وقت أطول شوي.</p>
       </div>}
 
       {step === "result" && result && <div className="grid gap-4 pt-2">
         {result.readable ? <Card>
-          <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{ok ? "تمام، البطاقة مقبولة" : "البطاقة لسا مش مقبولة"}</h2>{result.sample && <DemoTag text="نموذج" />}</div>
+          <Ain pose={ok ? "done" : "sorry"} size={150} className="mx-auto" />
+          <div className="mt-2 flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{ok ? "تمام، البطاقة مقبولة" : "البطاقة لسا مش مقبولة"}</h2>{result.sample && <DemoTag text="نموذج" />}</div>
           <ul className="mt-2">{rows.map((r) => <li key={r.yes} className="flex items-center gap-3 border-t border-line py-3 first:border-0"><span className={`grid size-8 shrink-0 place-items-center rounded-full ${r.ok ? "bg-road text-white" : "border-2 border-stop text-stop"}`}>{r.ok ? <Check size={18} /> : <X size={18} />}</span><span className={r.ok ? "" : "font-bold"}>{r.ok ? r.yes : r.no}</span></li>)}</ul>
-        </Card> : <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">الصورة مش واضحة. قرّب عالبطاقة بضو منيح، وبدون لمعة.</p>}
+        </Card> : <div role="alert" className="flex items-center gap-2 rounded-3xl bg-sun-soft p-4 font-bold"><Ain pose="sorry" size={96} />الصورة مش واضحة. قرّب عالبطاقة بضو منيح، وبدون لمعة.</div>}
         {ok ? <Btn onClick={finish}>{s.confirmed ? "تمام" : "التالي: جدولك"}</Btn> : <>
           <Btn onClick={open}><Camera size={20} />صوّر مرة ثانية</Btn>
           {result.readable && !result.name && <Btn kind="soft" onClick={() => router.push("/setup")}>عدّل اسمي</Btn>}

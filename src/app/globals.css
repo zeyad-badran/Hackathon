@@ -26,3 +26,11 @@ button, a, label { touch-action: manipulation; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .rise { animation: rise 0.28s ease-out both; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Labels that stand on the 3D map. */
+.map-pin { display: grid; justify-items: center; font-family: var(--font-sans); pointer-events: none; }
+.map-pin span { white-space: nowrap; border-radius: 12px; padding: 5px 12px; font-size: 14px; font-weight: 800; color: var(--color-ink); box-shadow: 0 6px 16px rgb(0 0 0 / 0.35); }
+.map-pin i { width: 4px; height: 26px; border-radius: 0 0 4px 4px; }
+.map-pin-sun span, .map-pin-sun i { background: var(--color-sun); }
+.map-pin-white span, .map-pin-white i { background: #fff; }
+.maplibregl-ctrl-attrib { font-size: 10px; direction: ltr; }

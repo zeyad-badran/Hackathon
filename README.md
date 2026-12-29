@@ -19,7 +19,9 @@ Open http://localhost:3000. For photo reading and the AI assistant, copy `.env.e
 
 | Real | Simulated |
 |---|---|
-| Schedule reading, matching, percentages, weekly plan, assistant | The 40 students, their replies, the trip progress, university verification |
+| Schedule reading, matching, percentages, weekly plan, assistant | The 40 students, their replies, the trip progress on the 3D map, university verification |
+
+Map data © OpenStreetMap contributors, tiles by OpenFreeMap, routes by OSRM.
 
 - [Project brief](docs/project-brief.md)
 - [Research](docs/research.md)

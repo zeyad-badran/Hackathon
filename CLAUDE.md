@@ -30,4 +30,10 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 - Commit keys. Use `.env.local` on the laptop and Secrets on Replit.
 - Show a surname, address or university number.
 - Present demo students as real users.
-- Add payments, maps, live tracking or student-to-student chat.
+- Add payments, live GPS tracking or student-to-student chat.
+
+## Map
+
+- The 3D ride is `src/components/RideMap.tsx`, with the look in `public/map-style.json` and real routes in `src/lib/routes.ts`.
+- It is a simulation. Never show a real student's position, and never start a route at a home.
+- Keep the OpenStreetMap credit visible. The ride must keep working when street tiles do not load.

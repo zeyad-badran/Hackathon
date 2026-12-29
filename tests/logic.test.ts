@@ -3,6 +3,8 @@ import { areaScore, findMatches, gapScore, matchOne, type Query } from "@/lib/ma
 import { DEMO_CLASSES, SEED } from "@/lib/seed";
 import { fmt, nextDay, weekFromClasses } from "@/lib/time";
 import { localReply, parseRequest, runFind } from "@/lib/localAgent";
+import { meters, track, turn } from "@/lib/geo";
+import { ROUTES } from "@/lib/routes";
 import type { Student } from "@/lib/types";
 
 const week = weekFromClasses(DEMO_CLASSES);
@@ -57,4 +59,14 @@ describe("assistant without AI", () => {
   it("finds nobody in an area that is too far", () => {
     expect(localReply("بدي حدا من الزرقاء", q(), "زيد").matches).toEqual([]);
   });
+});
+
+describe("map routes", () => {
+  for (const [area, { km, path }] of Object.entries(ROUTES))
+    it(`${area} ends at the university and has the right length`, () => {
+      expect(path[path.length - 1]).toEqual([35.900236, 32.03933]);
+      expect(Math.abs(track(path).total / 1000 - km) / km).toBeLessThan(0.06);
+      for (let i = 1; i < path.length; i++) expect(meters(path[i - 1], path[i])).toBeGreaterThan(0);
+    });
+  it("turns the short way round", () => { expect(turn(350, 10, 0.5)).toBe(360); });
 });

@@ -1,7 +1,7 @@
 // Lets the installed app open without internet. API answers are never saved.
-const CACHE = "3atareeqak-4";
-const PAGES = ["/", "/home", "/matches", "/trips", "/me", "/assistant", "/setup", "/verify", "/schedule", "/impact", "/demo", "/map-style.json", "/map/maplibre-gl-worker.mjs", "/map/maplibre-gl-shared.mjs"];
-const AIN = ["hello", "assistant", "thinking", "face", "card", "reading", "schedule", "loading", "waiting", "match", "empty", "guide", "driver", "code", "done", "sorry", "nashmi"].map((p) => `/ain/${p}.svg`);
+const CACHE = "3atareeqak-5";
+const PAGES = ["/", "/home", "/matches", "/trips", "/me", "/assistant", "/setup", "/verify", "/schedule", "/impact", "/demo", "/cost", "/taxi", "/map-style.json", "/map/maplibre-gl-worker.mjs", "/map/maplibre-gl-shared.mjs"];
+const AIN = ["hello", "assistant", "thinking", "face", "card", "reading", "schedule", "loading", "waiting", "match", "empty", "guide", "driver", "code", "done", "sorry", "nashmi", "pay", "taxi"].map((p) => `/ain/${p}.svg`);
 // The 40 demo students, so any trip opens without internet.
 const TRIPS = Array.from({ length: 40 }, (_, i) => `/trip/demo-${String(i + 1).padStart(2, "0")}`);
 

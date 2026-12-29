@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 import { Loading } from "@/components/Ain";
 import { InstallApp } from "@/components/Pwa";
 import { AREAS } from "@/lib/areas";
+import { jd, studentCar } from "@/lib/fare";
 import { gapScore } from "@/lib/matching";
-import { useStore } from "@/lib/store";
+import { useFare, useStore } from "@/lib/store";
 import { DAY_NAMES, fmt, gapText, toMin } from "@/lib/time";
 import { by, type DayMatch, type Match } from "@/lib/types";
 
@@ -85,6 +86,8 @@ export function DayRow({ d }: { d: DayMatch }) {
 const lateDays = (m: Match) => m.days.filter((d) => d.theirs && d.score >= 0.6 && toMin(d.mine.end) >= 960 && toMin(d.theirs.end) >= 960).length;
 
 export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode }) {
+  const fare = useFare(m.student.area);
+  const { each } = studentCar(fare, 1);
   return (
     <Card className="rise">
       <Link href={`/match/${m.student.id}`} className="flex items-center gap-3">
@@ -102,6 +105,7 @@ export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode })
           </li>
         ))}
       </ul>
+      <p className="mt-3 flex items-baseline justify-between gap-2 rounded-xl bg-sun-soft px-3 py-2">{m.student.role === "driver" ? <><span>بتدفع حوالي <b>{jd(each)}</b></span><span className="text-sm">بدل {jd(fare)}</span></> : <span>{by(m.student, "بساعدك", "بتساعدك")} بالبنزين بـ <b>{jd(each)}</b></span>}</p>
       {lateDays(m) > 0 && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-road-dark"><Moon size={16} />بترجعوا سوا بعد الأربعة</p>}
       <details className="group mt-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-bold text-road [&::-webkit-details-marker]:hidden">ليش {m.student.name}؟<ChevronDown size={16} className="transition group-open:rotate-180" /></summary>

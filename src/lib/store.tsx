@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { MEETING_POINTS } from "./areas";
+import { usualFare } from "./fare";
 import { findMatches, type Query } from "./matching";
 import { DEMO_CLASSES, SEED } from "./seed";
 import { weekFromClasses } from "./time";
@@ -28,10 +29,16 @@ type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem
   blocked: string[];
   /** Asked to hear about new students. */
   notify: boolean;
+  /** The usual one-way fare that the student typed. Empty means our estimate. */
+  fare: number | null;
+  /** Shared taxis, one for each day. */
+  taxis: Partial<Record<Day, Taxi>>;
 };
+/** The group answers after two seconds, like the other demo students. */
+export type Taxi = { ids: string[]; at: number; ok: boolean; pays: boolean };
 type Ask = { studentId: string; days: Day[] };
 
-const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], notify: false };
+const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], notify: false, fare: null, taxis: {} };
 const KEY = "3atareeqak-v1";
 /** Demo students answer after two seconds. */
 const ANSWER_MS = 2000;
@@ -53,6 +60,9 @@ type Store = Data & {
   block: (studentId: string) => void;
   unblock: (studentId: string) => void;
   setNotify: () => void;
+  setFare: (jd: number | null) => void;
+  askTaxi: (day: Day, ids: string[]) => void;
+  setTaxi: (day: Day, patch: Partial<Taxi> | null) => void;
   updateTrip: (studentId: string, patch: Partial<Trip>) => void;
   removeTrip: (studentId: string) => void;
   tryDemo: () => void;
@@ -89,8 +99,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(id);
   }, [data.trips]);
 
+  useEffect(() => {
+    const open = Object.values(data.taxis).filter((t) => !t.ok);
+    if (!open.length) return;
+    const id = setTimeout(() => setData((d) => ({ ...d, taxis: Object.fromEntries(Object.entries(d.taxis).map(([k, t]) => [k, Date.now() >= t.at + ANSWER_MS - 50 ? { ...t, ok: true } : t])) })), Math.max(0, Math.min(...open.map((t) => t.at)) + ANSWER_MS - Date.now()));
+    return () => clearTimeout(id);
+  }, [data.taxis]);
+
   const week = useMemo(() => weekFromClasses(data.classes), [data.classes]);
-  const query = useMemo<Query | null>(() => (data.profile ? { ...data.profile, week, flex: data.flex, blocked: data.blocked } : null), [data.profile, week, data.flex, data.blocked]);
+  const query = useMemo<Query | null>(() => (data.profile ? { ...data.profile, week, flex: data.flex, blocked: data.blocked, fare: data.fare ?? undefined } : null), [data.profile, week, data.flex, data.blocked, data.fare]);
   const matches = useMemo(() => (query ? findMatches(query, SEED) : []), [query]);
 
   const send = useCallback((studentId: string, days: Day[]) => setData((d) => d.trips.some((t) => t.studentId === studentId) ? d : {
@@ -110,14 +127,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setQueue([]);
     },
     setFlex: (flex) => setData((d) => ({ ...d, flex })),
-    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id) })),
+    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id), taxis: Object.fromEntries(Object.entries(d.taxis).map(([k, t]) => [k, { ...t, ids: t.ids.filter((x) => x !== id) }]).filter(([, t]) => (t as Taxi).ids.length)) })),
     unblock: (id) => setData((d) => ({ ...d, blocked: d.blocked.filter((x) => x !== id) })),
     setNotify: () => setData((d) => ({ ...d, notify: true })),
+    setFare: (fare) => setData((d) => ({ ...d, fare })),
+    askTaxi: (day, ids) => setData((d) => ({ ...d, taxis: { ...d.taxis, [day]: { ids, at: Date.now(), ok: false, pays: true } } })),
+    setTaxi: (day, patch) => setData((d) => { const taxis = { ...d.taxis }; if (!patch) delete taxis[day]; else if (taxis[day]) taxis[day] = { ...taxis[day], ...patch }; return { ...d, taxis }; }),
     // A new name needs a new card check.
     // Changing the profile or the schedule changes the matches, so old trips no longer fit.
-    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 }) ? d.trips : [] })),
+    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 }) ? d.trips : [], ...(d.profile?.area === profile.area && d.profile.role === profile.role && d.profile.sameGenderOnly === profile.sameGenderOnly ? {} : { taxis: {}, fare: null }) })),
     setCard: (card) => setData((d) => ({ ...d, card })),
-    setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [] })),
+    setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [], taxis: {} })),
     confirm: () => setData((d) => ({ ...d, confirmed: true })),
     updateTrip: (id, patch) => setData((d) => ({ ...d, trips: d.trips.map((t) => (t.studentId === id ? { ...t, ...patch } : t)) })),
     removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id) })),
@@ -136,3 +156,10 @@ export function useStore() {
 export const student = (id: string) => SEED.find((s) => s.id === id);
 /** The partner for a day. Anyone accepted after the first is a backup. */
 export const tripsForDay = (trips: Trip[], day: Day) => trips.filter((t) => t.status === "accepted" && t.days.includes(day) && !t.off.includes(day));
+
+/** The fare for a trip is the rider's fare, so it depends on where the rider lives. */
+export function useFare(mateArea?: AreaId) {
+  const s = useStore();
+  if (!s.profile) return 0;
+  return s.profile.role === "driver" && mateArea ? usualFare(mateArea) : s.fare ?? usualFare(s.profile.area);
+}

@@ -3,13 +3,15 @@ import { CalendarPlus, Phone, Share2, ShieldAlert } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CostCard } from "@/components/Cost";
 import { Ain } from "@/components/Ain";
 import { Avatar, Btn, Card, Chip, LinkBtn, Report, Screen } from "@/components/ui";
 import { AREAS, MEETING_POINTS } from "@/lib/areas";
 import { calendarFile } from "@/lib/ics";
 import { pickupTime } from "@/lib/pickup";
+import { jd, studentCar } from "@/lib/fare";
 import { ROUTES } from "@/lib/routes";
-import { student, tripsForDay, useStore } from "@/lib/store";
+import { student, tripsForDay, useFare, useStore } from "@/lib/store";
 import { DAY_NAMES, fmt, nextDay, toMin, toTime } from "@/lib/time";
 import { by, type Day } from "@/lib/types";
 
@@ -28,6 +30,8 @@ export default function TripPage() {
   const router = useRouter();
   const trip = s.trips.find((t) => t.studentId === id && t.status === "accepted");
   const mate = student(id);
+  const fare = useFare(mate?.area);
+  const [paid, setPaid] = useState("");
   const [day, setDay] = useState<Day | undefined>();
   const [stage, setStage] = useState<Stage>("ready");
   const [cancelled, setCancelled] = useState(false);
@@ -102,7 +106,8 @@ export default function TripPage() {
       <div className="mt-4 grid gap-3">
         {backup.map((t) => { const b = student(t.studentId)!; return <Card key={b.id} className="flex items-center gap-3"><Avatar name={b.name} /><div className="grow"><b className="block text-lg">{b.name}</b><span className="text-sm text-muted">احتياط، والموافقة موجودة</span></div><LinkBtn href={`/trip/${b.id}?day=${day}`} className="!w-auto shrink-0 whitespace-nowrap">روحوا سوا</LinkBtn></Card>; })}
         {!backup.length && fresh.map((m) => <Card key={m.student.id} className="flex items-center gap-3"><Avatar name={m.student.name} /><div className="grow"><b className="block text-lg">{m.student.name}</b><span className="text-sm text-muted">توافق {m.percent}%</span></div><Btn className="!w-auto shrink-0" onClick={() => { s.ask(m.student.id, m.goodDays); router.push("/trips"); }}>اطلب</Btn></Card>)}
-        {!backup.length && !fresh.length && <Card>ما في بديل لهاليوم. احسب وقت أطول للباص أو التكسي.</Card>}
+        {!backup.length && !fresh.length && <Card>ما في بديل لهاليوم. جرّب تكسي مشترك.</Card>}
+        {!iDrive && <Card className="flex items-center gap-3"><Ain pose="taxi" size={72} /><div className="grow"><b className="block text-lg">تكسي مشترك</b><span className="text-sm text-muted">مع طلاب من منطقتك، وبتقسموا الأجرة</span></div><LinkBtn href={`/taxi?day=${day}`} className="!w-auto shrink-0">شوف</LinkBtn></Card>}
         <Btn kind="soft" onClick={() => { s.updateTrip(id, { off: trip.off.filter((d) => d !== day) }); setCancelled(false); }}>رجّع الخطة زي ما كانت</Btn>
         <LinkBtn href="/trips" kind="soft">ارجع لمشاويري</LinkBtn>
       </div>
@@ -138,6 +143,7 @@ export default function TripPage() {
           <p className="mt-2 text-sm text-muted">حسبنا 20 دقيقة زيادة للأزمة والمشي للقاعة.{s.pledge ? ` ووعدت تستنى لحد ${s.pledge.minutes} ${s.pledge.minutes > 10 ? "دقيقة" : "دقايق"} إذا تأخر الثاني.` : ""}</p>
           <Btn kind="soft" className="mt-3" onClick={saveCalendar}><CalendarPlus size={19} />ضيف أيامكم على التقويم</Btn>
         </Card>
+        <CostCard mate={mate} fare={fare} iDrive={iDrive} />
         <Card><div className="flex items-center gap-2"><div className="grow"><b>نقطة اللقاء</b><p className="text-sm text-muted">مكان عام بس، مش عنوان البيت.</p></div><Ain pose="guide" size={84} className="-my-2" /></div><div className="mt-2 grid gap-2">{MEETING_POINTS.map((p) => <Chip key={p} on={trip.meeting === p} onClick={() => s.updateTrip(id, { meeting: p })} className="text-start">{p}</Chip>)}</div></Card>
         <Btn kind="soft" onClick={() => { s.updateTrip(id, { off: [...trip.off, day] }); setCancelled(true); }}>جرّب: {mate.name} {by(mate, "اعتذر", "اعتذرت")} الصبح</Btn>
         <button className="min-h-11 font-bold text-stop underline underline-offset-4" onClick={() => { s.removeTrip(id); router.push("/trips"); }}>إلغاء الاتفاق مع {mate.name}</button>
@@ -155,7 +161,9 @@ export default function TripPage() {
 
       {stage === "done" && <div className="mt-4 grid gap-3">
         <Card className="text-center"><Ain pose="done" size={170} className="mx-auto" /><b className="mt-2 block text-xl">المشوار خلص</b><p className="text-muted">الرجعة الساعة {fmt(s.week[day]!.end)}{mate.week[day] && mate.week[day]!.end !== s.week[day]!.end ? `، و${mate.name} ${by(mate, "بخلص", "بتخلص")} ${fmt(mate.week[day]!.end)}` : ""}</p></Card>
-        <LinkBtn href="/home">تمام</LinkBtn><Btn kind="soft" onClick={() => { setTyped(""); setStage("ready"); }}>عيد المحاكاة</Btn>
+        <Card><div className="flex items-center gap-2"><div className="grow"><b>{iDrive ? `${mate.name} ${by(mate, "بعطيك", "بتعطيك")}` : `بتعطي ${mate.name}`}</b><p className="text-3xl font-extrabold text-road">{jd(studentCar(fare, 1).each)}</p><p className="text-sm text-muted">{iDrive ? "مساهمة بالبنزين، من كل راكب" : `بدل ${jd(fare)} لحالك`}</p></div><Ain pose="pay" size={104} /></div>
+          {paid ? <p role="status" className="mt-3 rounded-2xl bg-road-soft p-3 text-center font-bold">{iDrive ? "استلمت" : "دفعت"} {paid}. تمام! (محاكاة)</p> : <div className="mt-3 grid grid-cols-2 gap-2"><Chip onClick={() => setPaid("كاش")}>{iDrive ? "استلمت" : "دفعت"} كاش</Chip><Chip onClick={() => setPaid("كليك")}>{iDrive ? "استلمت" : "دفعت"} كليك</Chip></div>}</Card>
+        <LinkBtn href="/home">تمام</LinkBtn><Btn kind="soft" onClick={() => { setPaid(""); setTyped(""); setStage("ready"); }}>عيد المحاكاة</Btn>
       </div>}
 
       {stage !== "done" && <div className="mt-4 grid grid-cols-2 gap-2">

@@ -117,10 +117,10 @@ Seed 40 fictional students across the areas above: about 14 drivers and 26 rider
 
 ## 11. Rules
 
-- Do not build payments, student-to-student chat, or live GPS tracking. The map is a simulation of a route. The trip screen is a simulation and says so.
+- Do not move money inside the app, and do not build student-to-student chat, or live GPS tracking. The map is a simulation of a route. The trip screen is a simulation and says so.
 - Keep API keys on the server, in secrets.
 - Every student passes a university card check before seeing anyone. The card is read on the student's device, and the photo and number are not kept. It is a first check: a photo cannot prove that a card is real. Confirming with the university is not built yet, so say that.
-- No prices or fare sharing. Paid passenger transport in Jordan needs a licence from the LTRC. Frame the app as "زمالة، مش توصيل بأجرة".
+- Fare sharing is a main feature (section 16). The app calculates, and students pay each other. Carrying passengers for a fee through an app needs a licence from the LTRC, so a real launch needs its approval first.
 - Never show an address, university number or surname.
 - Never present seeded data as real users.
 
@@ -176,3 +176,13 @@ Rules:
 | University dashboard (`/impact`) | Impact. Demo data, counts only |
 | QR code (`/qr`) that opens the demo | Judges try it on their phones |
 | Website and installable app | One code base |
+
+## 16. Sharing the fare (added on 29 Dec 2026 at the team's request)
+
+**A student with a car.** Each rider pays half of the fare they would pay alone. The driver gets the sum as help with fuel or charging. Example from the team: the fare is 5 JD and 3 riders go together. 3 x 5 = 15, half is 7.50 for the driver, and each rider pays 2.50.
+
+**No student with a car.** Up to 4 riders from the same area with close class times share one taxi. One of them orders it in a licensed app, and they split one fare. Example: 5 / 4 = 1.25 each.
+
+- The usual fare is an estimate (1 JD + 0.25 JD for each km). The student can change it.
+- Shares are rounded up to 5 qirsh.
+- Payment is between the students, by cash or CliQ. The app holds no money and takes no share.

@@ -3,6 +3,7 @@ import { HandCoins, KeyRound, MapPin, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ain, type AinPose } from "@/components/Ain";
+import { CarSum } from "@/components/Cost";
 import { InstallApp } from "@/components/Pwa";
 import { Btn, LinkBtn } from "@/components/ui";
 import { useStore } from "@/lib/store";
@@ -20,7 +21,7 @@ const STEPS: { pose: AinPose; t: string; d: string }[] = [
 const SAFE = [
   { I: UserRoundCheck, t: "للطلاب بس", d: "ما حدا بشوف الزملاء قبل فحص البطاقة." },
   { I: MapPin, t: "نقطة لقاء عامة", d: "بنعرض اسم المنطقة، مش عنوان بيتك." },
-  { I: HandCoins, t: "زمالة، مش توصيل بأجرة", d: "ما في دفع ولا أسعار جوا التطبيق." },
+  { I: HandCoins, t: "السعر معروف قبل الطلعة", d: "بتدفعوا لبعض كاش أو كليك. التطبيق ما بياخد نسبة." },
   { I: KeyRound, t: "رمز قبل ما تطلع", d: "بأكد إنك طالع مع الشخص الصح." },
 ];
 
@@ -51,7 +52,7 @@ export default function Welcome() {
             <div className="-ms-6 lg:order-2 lg:-ms-0"><Roads /></div>
             <div className="lg:order-1">
               <h1 className="text-4xl font-extrabold leading-[1.35] lg:text-6xl lg:leading-[1.35]">دوامك زي دوامه،<br />وطريقكم وحدة.</h1>
-              <p className="mt-4 text-lg text-white/80 lg:text-xl">بنلاقيلك زميل من منطقتك وبنفس وقتك، عشان تروحوا عالجامعة وترجعوا سوا.</p>
+              <p className="mt-4 text-lg text-white/80 lg:text-xl">بنلاقيلك زميل من منطقتك وبنفس وقتك، عشان تروحوا عالجامعة سوا وتدفع نص الأجرة.</p>
               <div className="mt-8 grid gap-3 lg:max-w-md lg:grid-cols-2">{start}{demo}</div>
             </div>
           </div>
@@ -69,6 +70,14 @@ export default function Welcome() {
       <section className="mx-auto max-w-md px-6 py-14 lg:max-w-6xl lg:px-8 lg:py-20">
         <h2 className="text-2xl font-extrabold lg:text-3xl">كيف بتزبط؟</h2>
         <ol className="mt-6 grid gap-4 lg:grid-cols-3 lg:gap-6">{STEPS.map(({ pose, t, d }, i) => <li key={t} className="rounded-3xl border border-line bg-white p-6"><div className="flex items-start justify-between"><Ain pose={pose} size={132} className="-ms-2" /><span className="text-3xl font-extrabold text-mint">{i + 1}</span></div><h3 className="mt-4 text-xl font-extrabold">{t}</h3><p className="mt-1 text-muted">{d}</p></li>)}</ol>
+      </section>
+
+      <section className="mx-auto max-w-md px-6 pb-14 lg:max-w-6xl lg:px-8 lg:pb-20">
+        <h2 className="text-2xl font-extrabold lg:text-3xl">الراكب بدفع النص، والسائق بخف عليه البنزين</h2>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:gap-6">
+          <div className="rounded-3xl bg-sun p-6 lg:p-8"><Ain pose="pay" size={130} /><h3 className="mt-2 text-xl font-extrabold">زميلك معه سيارة</h3><p className="mb-3">مثال: الأجرة لحالك 5 دنانير، وطلعتوا 3 ركاب.</p><div className="rounded-2xl bg-white px-4 py-1"><CarSum fare={5} riders={3} /></div></div>
+          <div className="flex flex-col rounded-3xl bg-ink p-6 text-white lg:p-8"><Ain pose="taxi" size={130} /><h3 className="mt-2 text-xl font-extrabold">ما في حدا معه سيارة؟</h3><p className="text-white/80">بنجمعك مع طلاب من منطقتك. واحد بطلب تكسي من تطبيق مرخّص، وبتقسموا الأجرة.</p><p className="mt-auto pt-6"><b className="block text-4xl font-extrabold text-sun">1.25 دينار</b>للواحد، إذا كنتوا 4 والأجرة 5 دنانير.</p></div>
+        </div>
       </section>
 
       <section className="mx-auto max-w-md px-6 pb-14 lg:max-w-6xl lg:px-8 lg:pb-20">

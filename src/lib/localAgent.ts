@@ -1,4 +1,5 @@
 import { AREAS, AREA_IDS } from "./areas";
+import { jd, sharedTaxi, studentCar, usualFare } from "./fare";
 import { findMatches, type Query } from "./matching";
 import { SEED } from "./seed";
 import { DAY_NAMES, fmt, toMin, toTime } from "./time";
@@ -28,7 +29,9 @@ export function parseRequest(message: string) {
   }
   const sameGender = /(بنات|بنت|شباب|نفس الجنس|طالبات)/.test(t);
   const draft = /(اكتب|رساله|ابعت|اطلب)/.test(t);
-  return { area, days, time, sameGender, draft };
+  const cost = /(قديش|كم) (بدفع|ادفع|بتكلف|الاجره|السعر|بكلف)|اجره|سعر|دينار|تكلفه|بنزين/.test(t);
+  const taxi = /(تكسي|تاكسي|اوبر|كريم|جيني)/.test(t);
+  return { area, days, time, sameGender, draft, cost, taxi };
 }
 
 export type FindArgs = { area?: AreaId; days?: Day[]; time?: string; sameGenderOnly?: boolean };
@@ -53,9 +56,17 @@ export function draftText(me: string, s: Student, days: Day[]) {
   return `مرحبا ${s.name}، أنا ${me || "زميلك بالجامعة"}. شكله دوامنا قريب من بعض${when}. بناسبك نروح ونرجع سوا؟`;
 }
 
+/** The numbers come from the same rules as the calculator. */
+export function costText(q: Query, fare = usualFare(q.area)) {
+  const car = studentCar(fare, 1).each;
+  if (q.role === "driver") return `كل راكب بدفع نص أجرته مساهمة بالبنزين. من ${AREAS[q.area].name} يعني حوالي ${jd(car)} من كل واحد. هاد سعر تقديري.`;
+  return `من ${AREAS[q.area].name} الأجرة لحالك حوالي ${jd(fare)}. مع زميل معه سيارة بتدفع ${jd(car)}، وتكسي مشترك لأربعة ${jd(sharedTaxi(fare, 4).each)} للواحد. هاي أسعار تقديرية.`;
+}
+
 /** Works with no internet and no AI key, so the demo never stops. */
 export function localReply(message: string, base: Query, me: string): AgentReply {
   const p = parseRequest(message);
+  if (p.cost || p.taxi) return { mode: "local", matches: [], text: costText(base, base.fare) };
   const matches = runFind(base, { area: p.area, days: p.days, time: p.time, sameGenderOnly: p.sameGender }).slice(0, 3);
   if (!matches.length)
     return { mode: "local", matches: [], text: "ما لقيت حدا مناسب بهالشروط. جرّب يوم ثاني أو منطقة قريبة." };

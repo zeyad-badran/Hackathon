@@ -1,5 +1,5 @@
 /** عين, the character of the app. Each moment has its own picture in public/ain. */
-export type AinPose = "hello" | "assistant" | "thinking" | "face" | "card" | "reading" | "schedule" | "loading" | "waiting" | "match" | "empty" | "guide" | "driver" | "code" | "done" | "sorry" | "nashmi";
+export type AinPose = "hello" | "assistant" | "thinking" | "face" | "card" | "reading" | "schedule" | "loading" | "waiting" | "match" | "empty" | "guide" | "driver" | "code" | "done" | "sorry" | "nashmi" | "pay" | "taxi";
 
 /** The words next to him always say the same thing, so screen readers skip the picture. */
 export const Ain = ({ pose, size = 120, className = "" }: { pose: AinPose; size?: number; className?: string }) => (

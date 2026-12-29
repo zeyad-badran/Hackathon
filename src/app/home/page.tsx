@@ -5,13 +5,17 @@ import { Ain, AinFace } from "@/components/Ain";
 import { Avatar, Btn, Card, DemoTag, LinkBtn, Screen } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
 import { pickupTime } from "@/lib/pickup";
+import { jd, sharedTaxi, studentCar } from "@/lib/fare";
 import { savedMinutes, savedText } from "@/lib/saved";
-import { student, tripsForDay, useStore } from "@/lib/store";
+import { student, tripsForDay, useFare, useStore } from "@/lib/store";
 import { DAY_NAMES, fmt, nextDay } from "@/lib/time";
 import { DAYS, type Day } from "@/lib/types";
 
 export default function Home() {
   const s = useStore();
+  const fare = useFare();
+  const rider = s.profile?.role === "rider";
+  const taxi = Object.entries(s.taxis).find(([, t]) => t.ok);
   const days = DAYS.filter((d) => s.week[d]);
   const day = nextDay(days);
   const trip = day && tripsForDay(s.trips, day)[0];
@@ -38,6 +42,10 @@ export default function Home() {
         </section>
       )}
       {saved > 0 && <details className="mt-4 rounded-3xl bg-sun px-5 py-4"><summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><b className="block text-xl">ممكن توفّر حوالي {savedText(saved)} بالأسبوع</b><span className="text-sm underline underline-offset-4">هاد تقدير. كيف حسبناه؟</span></summary><p className="mt-2 text-sm">{s.profile!.wait} دقيقة انتظار × {s.matches[0].goodDays.length} أيام مع {s.matches[0].student.name} × مشوارين باليوم = {saved} دقيقة.</p></details>}
+      {s.profile && <div className={`mt-4 grid gap-3 ${rider ? "grid-cols-2" : ""}`}>
+        <Link href="/cost" className="rounded-3xl border border-line bg-white p-4"><Ain pose="pay" size={76} /><b className="mt-1 block text-lg leading-7">{rider ? `مع زميل: ${jd(studentCar(fare, 1).each)}` : "قديش بساعدوك بالبنزين؟"}</b><span className="text-sm text-muted">{rider ? `بدل ${jd(fare)} لحالك` : "كل راكب بدفع نص أجرته"}</span></Link>
+        {rider && <Link href={taxi ? `/taxi?day=${taxi[0]}` : "/taxi"} className="rounded-3xl border border-line bg-white p-4"><Ain pose="taxi" size={76} /><b className="mt-1 block text-lg leading-7">{taxi ? `تكسي ${DAY_NAMES[taxi[0] as Day]} جاهز` : "تكسي مشترك"}</b><span className="text-sm text-muted">لأربعة: {jd(sharedTaxi(fare, 4).each)} للواحد</span></Link>}
+      </div>}
       <h2 className="mb-2 mt-7 text-lg font-extrabold">أسبوعك</h2>
       <ul className="grid grid-cols-5 gap-1.5">{DAYS.map((d) => <li key={d} className={`rounded-2xl border py-3 text-center text-sm ${covered(d) ? "border-road bg-road-soft" : "border-line bg-white"} ${s.week[d] ? "" : "opacity-50"}`}><b className="block text-xs">{DAY_NAMES[d].replace("ال", "")}</b><span className="mt-1 block text-xs text-muted">{!s.week[d] ? "عطلة" : covered(d) ? student(tripsForDay(s.trips, d)[0].studentId)?.name : "فاضي"}</span></li>)}</ul>
       <Link href="/assistant" className="mt-4 flex items-center gap-3 rounded-3xl border border-line bg-white p-4"><AinFace size={52} /><span className="grow"><b className="block">اسأل عين</b><span className="text-sm text-muted">&quot;بدي حدا من الجبيهة يوم الأحد الساعة 8&quot;</span></span><ChevronLeft size={20} className="text-muted" /></Link>

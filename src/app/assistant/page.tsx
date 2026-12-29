@@ -25,8 +25,8 @@ export default function Assistant() {
     setMsgs((m) => [...m, { from: "me", text: message }]); setText(""); setBusy(true);
     let reply: AgentReply;
     try {
-      const { area, role, gender, sameGenderOnly, week, flex, blocked } = s.query;
-      const r = await fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ history, message, name: s.profile.name, query: { area, role, gender, sameGenderOnly, week, flex, blocked } }) });
+      const { area, role, gender, sameGenderOnly, week, flex, blocked, fare } = s.query;
+      const r = await fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ history, message, name: s.profile.name, query: { area, role, gender, sameGenderOnly, week, flex, blocked, fare } }) });
       if (!r.ok) throw new Error();
       reply = await r.json();
     } catch { reply = localReply(message, s.query, s.profile.name); }

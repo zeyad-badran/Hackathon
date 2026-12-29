@@ -1,12 +1,14 @@
 import { AREAS } from "./areas";
 import { toMin } from "./time";
-import { DAYS, type AreaId, type DayMatch, type Gender, type Match, type Role, type Student, type Week } from "./types";
+import { DAYS, type AreaId, type Day, type DayMatch, type Gender, type Match, type Role, type Student, type Week } from "./types";
 
 export type Query = { area: AreaId; role: Role; gender: Gender; sameGenderOnly: boolean; week: Week;
   /** Minutes the student can come early or stay late. 30 is the normal rule. */
   flex?: number;
   /** Students this person blocked. */
   blocked?: string[];
+  /** The usual one-way fare the student typed, if any. */
+  fare?: number;
 };
 
 export const MIN_PERCENT = 30;
@@ -51,6 +53,19 @@ export function matchOne(q: Query, s: Student): Match | null {
     days,
     goodDays: days.filter((d) => d.score >= 0.6).map((d) => d.day),
   };
+}
+
+/** Riders from the same area who arrive at about the same time, for one shared taxi. */
+export function findTaxiGroup(q: Query, day: Day, students: Student[], size = 3): { student: Student; gap: number }[] {
+  const mine = q.week[day];
+  if (!mine) return [];
+  return students.flatMap((s) => {
+    const theirs = s.week[day];
+    if (s.role !== "rider" || s.area !== q.area || !theirs || q.blocked?.includes(s.id)) return [];
+    if ((q.sameGenderOnly || s.sameGenderOnly) && s.gender !== q.gender) return [];
+    const gap = Math.abs(toMin(mine.start) - toMin(theirs.start));
+    return gapScore(gap, q.flex) === 1 ? [{ student: s, gap }] : [];
+  }).sort((a, b) => a.gap - b.gap || a.student.id.localeCompare(b.student.id)).slice(0, size);
 }
 
 export function findMatches(q: Query, students: Student[]): Match[] {

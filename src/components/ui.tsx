@@ -1,6 +1,6 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { ArrowRight, Bot, CalendarDays, ChevronDown, House, MessageCircle, Moon, UserRound, Users } from "lucide-react";
+import { ArrowRight, Bot, CalendarDays, ChevronLeft, House, MessageCircle, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,11 +8,10 @@ import { LangButton } from "@/components/Lang";
 import { Loading } from "@/components/Ain";
 import { InstallApp } from "@/components/Pwa";
 import { AREAS } from "@/lib/areas";
-import { jd, studentCar } from "@/lib/fare";
 import { gapScore } from "@/lib/matching";
-import { useFare, useStore } from "@/lib/store";
-import { DAY_NAMES, dayShort, fmt, gapText, toMin } from "@/lib/time";
-import { by, type DayMatch, type Match } from "@/lib/types";
+import { useStore } from "@/lib/store";
+import { DAY_NAMES, fmt, gapText } from "@/lib/time";
+import { by, type DayMatch, type Match, type Student } from "@/lib/types";
 
 const base = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition active:scale-[.98] disabled:opacity-45 disabled:active:scale-100";
 const kinds = {
@@ -69,7 +68,7 @@ function Gap({ min }: { min: number }) {
   const { flex } = useStore();
   const g = gapScore(min, flex);
   const [word, color] = g === 1 ? [tr("ممتاز", "great"), "#2f8f4e"] : g === 0.6 ? [tr("مقبول", "okay"), "#d98a00"] : g ? [tr("بعيد شوي", "a bit far"), "#c2410c"] : [tr("ما بزبط", "too far"), "#b3341f"];
-  return <span className="inline-flex items-center gap-1.5 text-muted"><i aria-hidden className="size-2.5 rounded-full" style={{ background: color }} />{gapText(min)}{tr("، ", ", ")}{word}</span>;
+  return <span className="flex items-center gap-1.5 text-muted"><i aria-hidden className="size-2.5 rounded-full" style={{ background: color }} />{gapText(min)}{tr("، ", ", ")}{word}</span>;
 }
 
 export function DayRow({ d }: { d: DayMatch }) {
@@ -78,9 +77,9 @@ export function DayRow({ d }: { d: DayMatch }) {
       <b>{DAY_NAMES[d.day]}</b>
       {d.theirs ? (
         <div className="flex items-center gap-3">
-          <div className="grow text-sm leading-6">
-            <div>{tr("الروحة ", "Going ")}{fmt(d.theirs.start)} <Gap min={d.startGap!} /></div>
-            <div>{tr("الرجعة ", "Return ")}{fmt(d.theirs.end)} <Gap min={d.endGap!} /></div>
+          <div className="grid grow gap-2 text-sm leading-6">
+            <div><b className="block">{tr("الروحة ", "Going ")}{fmt(d.theirs.start)}</b><Gap min={d.startGap!} /></div>
+            <div><b className="block">{tr("الرجعة ", "Return ")}{fmt(d.theirs.end)}</b><Gap min={d.endGap!} /></div>
           </div>
           <Roads score={d.score} className="w-20 shrink-0" />
         </div>
@@ -89,40 +88,28 @@ export function DayRow({ d }: { d: DayMatch }) {
   );
 }
 
-/** Days when both go home late, which is when transport is hardest to find. */
-const lateDays = (m: Match) => m.days.filter((d) => d.theirs && d.score >= 0.6 && toMin(d.mine.end) >= 960 && toMin(d.theirs.end) >= 960).length;
+/** Where the student lives, and if there is a car. */
+export const about = (s: Student) => `${AREAS[s.area].name} · ${s.role === "driver" ? by(s, tr("معه سيارة", "Has a car"), tr("معها سيارة", "Has a car")) : by(s, tr("بده توصيلة", "Needs a ride"), tr("بدها توصيلة", "Needs a ride"))}`;
+export const dayCount = (n: number) => n === 1 ? tr("يوم واحد", "1 day") : n === 2 ? tr("يومين", "2 days") : tr(`${n} أيام`, `${n} days`);
 
-export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode }) {
-  const fare = useFare(m.student.area);
-  const { each } = studentCar(fare, 1);
+/** One student in a list. The whole row opens the details, where the actions are. */
+export function MatchRow({ m, note }: { m: Match; /** Replaces the number of days, for example after a request. */ note?: string }) {
   return (
-    <Card className="rise">
-      <Link href={`/match/${m.student.id}`} className="flex items-center gap-3">
-        <Avatar name={m.student.name} />
-        <div className="min-w-0 grow">
-          <h3 className="text-lg font-extrabold leading-7">{m.student.name}</h3>
-          <p className="text-sm text-muted">{AREAS[m.student.area].name}{m.sameArea ? tr("، منطقتك", ", your area") : tr("، قريبة منك", ", close to you")} · {m.student.role === "driver" ? by(m.student, tr("معه سيارة", "Has a car"), tr("معها سيارة", "Has a car")) : by(m.student, tr("بده توصيلة", "Needs a ride"), tr("بدها توصيلة", "Needs a ride"))}</p>
-        </div>
-        <span className="text-3xl font-extrabold text-road" aria-label={tr(`نسبة التوافق ${m.percent} بالمئة`, `${m.percent} percent match`)}><bdi dir="ltr">{m.percent}%</bdi></span>
-      </Link>
-      <ul className="mt-3 flex gap-1.5" aria-label={tr("الأيام", "Days")}>
-        {m.days.map((d) => (
-          <li key={d.day} className={`grow rounded-lg py-1.5 text-center text-xs font-bold ${d.score >= 0.6 ? "bg-road-soft text-road-dark" : "bg-page text-muted"}`}>
-            {dayShort(d.day)}{d.score >= 0.6 ? " ✓" : ""}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 flex items-baseline justify-between gap-2 rounded-xl bg-sun-soft px-3 py-2">{m.student.role === "driver" ? <><span>{tr("بتدفع حوالي ", "You pay about ")}<b>{jd(each)}</b></span><span className="text-sm">{tr("بدل ", "instead of ")}{jd(fare)}</span></> : <span>{tr(`${by(m.student, "بساعدك", "بتساعدك")} بالبنزين بـ `, "Helps with fuel: ")}<b>{jd(each)}</b></span>}</p>
-      {lateDays(m) > 0 && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-road-dark"><Moon size={16} />{tr("بترجعوا سوا بعد الأربعة", "You both go home after 4 PM")}</p>}
-      <details className="group mt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-bold text-road [&::-webkit-details-marker]:hidden">{tr("ليش ", "Why ")}{m.student.name}{tr("؟", "?")}<ChevronDown size={16} className="transition group-open:rotate-180" /></summary>
-        <p className="text-sm text-muted">{m.sameArea ? tr("نفس منطقتك.", "Your area.") : tr("منطقة قريبة، فبننزّل النسبة لـ 60%.", "A nearby area, so we lower the match to 60%.")}{tr(" وهاد الفرق بينكم كل يوم:", " This is the difference between you each day:")}</p>
-        <ul>{m.days.map((d) => <DayRow key={d.day} d={d} />)}</ul>
-      </details>
-      {action && <div className="mt-2">{action}</div>}
-    </Card>
+    <Link href={`/match/${m.student.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-page">
+      <Avatar name={m.student.name} />
+      <span className="min-w-0 grow"><b className="block text-lg leading-7">{m.student.name}</b><span className="block text-sm text-muted">{about(m.student)}</span></span>
+      <span className="shrink-0 text-end"><b className="block text-xl leading-7 text-road" aria-label={tr(`نسبة التوافق ${m.percent} بالمئة`, `${m.percent} percent match`)}><bdi dir="ltr">{m.percent}%</bdi></b><span className="block text-sm text-muted">{note ?? (m.goodDays.length ? dayCount(m.goodDays.length) : tr("وقته بعيد", "Far in time"))}</span></span>
+      <ChevronLeft size={18} aria-hidden className="shrink-0 text-muted ltr:rotate-180" />
+    </Link>
   );
 }
+
+/** A panel from the bottom on phones, and in the middle on large screens. */
+export const Sheet = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
+  <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-30 grid items-end bg-ink/60 lg:place-items-center" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+    <div className="rise max-h-dvh w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:max-w-md lg:rounded-3xl"><h2 className="text-2xl font-extrabold">{title}</h2>{children}</div>
+  </div>
+);
 
 const NAV = () => [
   { href: "/home", label: tr("الرئيسية", "Home"), Icon: House },
@@ -165,17 +152,14 @@ function PromiseSheet() {
   const [min, setMin] = useState(5);
   if (!s.queue.length) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="promise" className="fixed inset-0 z-30 grid items-end bg-ink/60 lg:place-items-center" onKeyDown={(e) => { if (e.key === "Escape") s.promise(null); }}>
-      <div className="rise w-full rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:max-w-md lg:rounded-3xl">
-        <h2 id="promise" className="text-2xl font-extrabold">{tr("قبل ما تبعت الطلب", "Before you send the request")}</h2>
+    <Sheet title={tr("قبل ما تبعت الطلب", "Before you send the request")} onClose={() => s.promise(null)}>
         <p className="mt-1 text-muted">{tr("أكتر إشي بخوّف الطلاب إنه الثاني يتأخر. زميلك رح يشوف وعدك.", "What worries students most is that the other person is late. Your classmate will see your promise.")}</p>
         <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-line px-4 font-bold"><input autoFocus type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-6 accent-(--color-road)" />{tr("بوعد ألتزم بالوقت", "I promise to be on time")}</label>
         <p className="mb-2 mt-4 font-bold">{tr("إذا تأخر زميلي، بستنى لحد:", "If my classmate is late, I will wait up to:")}</p>
         <div className="grid grid-cols-3 gap-2">{PATIENCE.map((x) => <Chip key={x} on={min === x} onClick={() => setMin(x)}>{x === 15 ? tr("15 دقيقة", "15 min") : tr(`${x} دقايق`, `${x} min`)}</Chip>)}</div>
         <Btn className="mt-5" disabled={!on} onClick={() => s.promise(min)}>{tr("ابعت الطلب", "Send request")}</Btn>
         <Btn kind="soft" className="mt-2" onClick={() => s.promise(null)}>{tr("إلغاء", "Cancel")}</Btn>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -196,8 +180,8 @@ export function Report({ id, name, onDone }: { id: string; name: string; onDone:
 const WIDTH = { form: "lg:max-w-xl", read: "lg:max-w-3xl", wide: "lg:max-w-6xl" };
 
 /** The page frame. Phones get tabs at the bottom, large screens get a side menu. */
-export function Screen({ title, back, nav = true, needs = "schedule", width = "wide", head, foot, children }: {
-  title: string; back?: string; nav?: boolean; needs?: "nothing" | "profile" | "card" | "schedule"; width?: keyof typeof WIDTH; /** Fills the full width between the header and the page content. */ head?: React.ReactNode; /** Fills the full width under the page content. */ foot?: React.ReactNode; children: React.ReactNode;
+export function Screen({ title, back, nav = true, needs = "schedule", width = "wide", top, head, foot, children }: {
+  title: string; back?: string; nav?: boolean; needs?: "nothing" | "profile" | "card" | "schedule"; width?: keyof typeof WIDTH; /** Replaces the usual header, as in the chat. */ top?: React.ReactNode; /** Fills the full width between the header and the page content. */ head?: React.ReactNode; /** Fills the full width under the page content. */ foot?: React.ReactNode; children: React.ReactNode;
 }) {
   const s = useStore();
   const router = useRouter();
@@ -208,8 +192,8 @@ export function Screen({ title, back, nav = true, needs = "schedule", width = "w
   const show = s.ready && !missing;
   const side = s.ready && !!s.profile && !!s.card && planned;
   const here = (href: string) => path === href || (href === "/matches" && path.startsWith("/match/")) || (href === "/trips" && path.startsWith("/trip/"));
-  const full = head !== undefined;
-  const bar = (
+  const full = head !== undefined || top !== undefined;
+  const bar = top ?? (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-page/95 px-4 backdrop-blur lg:h-20 lg:px-8">
       {back ? <Link href={back} aria-label={tr("رجوع", "Back")} className="-ms-2 grid size-11 place-items-center"><ArrowRight size={22} className="ltr:rotate-180" /></Link>
         : <img src="/brand/logo-mark.svg" alt={tr("عطريقك", "3aTareeqak")} width={38} height={38} className={side ? "lg:hidden" : ""} />}

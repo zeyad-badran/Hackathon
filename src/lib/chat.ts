@@ -1,7 +1,7 @@
 import { lang } from "./lang";
 import { by, type Gender } from "./types";
 
-export type ChatMsg = { me: boolean; text: string };
+export type ChatMsg = { me: boolean; text: string; /** When it was sent. Older saved messages do not have it. */ at?: number };
 export type ChatFacts = { gender: Gender; meeting: string; day: string; pickup: string };
 
 const plain = (t: string) => t.replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");

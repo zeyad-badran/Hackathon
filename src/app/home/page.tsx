@@ -10,6 +10,7 @@ import { Avatar, Btn, Card, DemoTag, LinkBtn, Screen } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
 import { pickupTime } from "@/lib/pickup";
 import { jd, sharedTaxi, studentCar } from "@/lib/fare";
+import { ROUTES } from "@/lib/routes";
 import { savedMinutes, savedText } from "@/lib/saved";
 import { student, tripsForDay, useFare, useStore } from "@/lib/store";
 import { DAY_NAMES, dayShort, fmt, nextDay } from "@/lib/time";
@@ -34,25 +35,30 @@ export default function Home() {
   const waiting = s.trips.some((t) => t.status === "pending");
   const covered = (d: Day) => tripsForDay(s.trips, d).length > 0;
   const saved = s.profile?.wait && s.matches[0]?.goodDays.length ? savedMinutes(s.profile.wait, s.matches[0].goodDays) : 0;
-  // On phones the card sits under the map like a sheet. From 768 px it floats over it.
-  const map = day && s.profile ? (
-        <section className="relative text-white">
-          {!noMap && <div className="relative h-[max(20rem,calc(100svh-22rem))] bg-ink md:h-[calc(100svh-4rem)] md:min-h-[34rem] lg:h-[calc(100svh-5rem)]"><HomeMap me={{ name: s.profile.name, role: s.profile.role, area: s.profile.area }} mate={shown && { name: shown.name, role: shown.role, area: shown.area }} sure={!!mate} onFail={() => setNoMap(true)} /></div>}
-          <div className={`rounded-3xl bg-ink p-5 ${noMap ? "mx-4 lg:mx-8" : "relative -mt-6 md:absolute md:bottom-28 md:start-6 md:mt-0 md:w-[23rem] md:p-6 md:shadow-2xl md:shadow-black/50 md:ring-1 md:ring-white/15 lg:bottom-8 lg:start-8"}`}>
-          <p className="text-white/75">{tr("دوامك الجاي: ", "Your next campus day: ")}{DAY_NAMES[day]}</p>
+  const me = s.profile && { name: s.profile.name, role: s.profile.role, gender: s.profile.gender, area: s.profile.area };
+  const other = shown && { name: shown.name, role: shown.role, gender: shown.gender, area: shown.area };
+  // One card with a clear edge: the map, and next to it what to do next.
+  const next = day && s.profile && me ? (
+        <section className="mx-auto w-full max-w-md px-4 pt-1 md:max-w-3xl lg:max-w-6xl lg:px-8">
+          <div className={`rounded-3xl border border-line bg-white p-2 ${noMap ? "" : "md:grid md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_22rem]"}`}>
+          {!noMap && <div className="relative isolate h-[clamp(17rem,40svh,22rem)] overflow-hidden rounded-2xl bg-ink text-white md:h-[24rem] lg:h-[27rem]"><HomeMap me={me} mate={other} sure={!!mate} onFail={() => setNoMap(true)} /></div>}
+          <div className="flex flex-col justify-center px-3 pb-3 pt-4 md:px-6">
+          <p className="text-muted">{tr("دوامك الجاي: ", "Your next campus day: ")}{DAY_NAMES[day]}</p>
           {mate ? <>
-            <div className="mt-3 flex items-center gap-3"><Avatar name={mate.name} size={56} /><div className="grow"><b className="block text-2xl">{tr("مع ", "With ")}{mate.name}</b><span className="text-white/75">{tr("الطلعة ", "Leave at ")}{fmt(pickupTime(s.week[day]!.start, mate.week[day]?.start, s.profile.area))}</span></div><Ain pose="match" size={92} className="-my-3" /></div>
-            <LinkBtn href={`/trip/${mate.id}`} kind="sun" className="mt-4">{tr("افتح المشوار", "Open trip")}</LinkBtn>
+            <div className="mt-3 flex items-center gap-3"><Avatar name={mate.name} size={56} /><div className="grow"><b className="block text-2xl">{tr("مع ", "With ")}{mate.name}</b><span className="whitespace-nowrap text-muted">{tr("الطلعة ", "Leave at ")}{fmt(pickupTime(s.week[day]!.start, mate.week[day]?.start, s.profile.area))}</span></div></div>
+            <LinkBtn href={`/trip/${mate.id}`} className="mt-4">{tr("افتح المشوار", "Open trip")}</LinkBtn>
           </> : <>
             <b className="mt-1 block text-2xl leading-9">{tr("من ", "")}{fmt(s.week[day]!.start)}{tr(" لـ ", " to ")}{fmt(s.week[day]!.end)}{tr("، ولسا ما في حدا معك", ", and nobody is with you yet")}</b>
-            {waiting ? <div role="status" className="mt-4 flex items-center justify-center gap-3 rounded-2xl bg-white/10 px-3 py-1 font-bold"><Ain pose="waiting" size={72} />{tr("بنستنى الردود...", "Waiting for answers...")}</div> : top3.length > 0 ? <Btn kind="sun" className="mt-4" onClick={() => top3.forEach((m) => s.ask(m.student.id, m.goodDays))}>{tr("اطلب من أحسن ", "Ask the best ")}{top3.length === 1 ? tr("زميل", "match") : top3.length === 2 ? tr("زميلين", "2 matches") : tr("3 زملاء", "3 matches")}</Btn>
-              : <LinkBtn href="/matches" kind="sun" className="mt-4">{tr("ما في حدا قريب من وقتك. شوف باقي الأيام", "Nobody is close to your time. See other days")}</LinkBtn>}
+            {waiting ? <div role="status" className="mt-4 flex items-center justify-center gap-3 rounded-2xl bg-road-soft px-3 py-1 font-bold"><Ain pose="waiting" size={72} />{tr("بنستنى الردود...", "Waiting for answers...")}</div> : top3.length > 0 ? <Btn className="mt-4" onClick={() => top3.forEach((m) => s.ask(m.student.id, m.goodDays))}>{tr("اطلب من أحسن ", "Ask the best ")}{top3.length === 1 ? tr("زميل", "match") : top3.length === 2 ? tr("زميلين", "2 matches") : tr("3 زملاء", "3 matches")}</Btn>
+              : <><p className="mt-2 text-muted">{tr("ما في حدا قريب من وقتك هاليوم.", "Nobody is close to your time on this day.")}</p><LinkBtn href="/matches" className="mt-4">{tr("شوف باقي الأيام", "See other days")}</LinkBtn></>}
           </>}
+            <p className="mt-4 border-t border-line pt-3 text-sm text-muted">{tr(`${AREAS[me.area].name} للجامعة، حوالي ${ROUTES[me.area].km} كم`, `${AREAS[me.area].name} to campus, about ${ROUTES[me.area].km} km`)}</p>
+          </div>
           </div>
         </section>
   ) : null;
   return (
-    <Screen title={s.profile ? tr(`أهلا ${s.profile.name}`, `Hi ${s.profile.name}`) : ""} head={map} foot={<JordanScene />}>
+    <Screen title={s.profile ? tr(`أهلا ${s.profile.name}`, `Hi ${s.profile.name}`) : ""} head={next} foot={<JordanScene />}>
       <div className="md:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8"><div>
       {saved > 0 && <details className="mt-4 rounded-3xl bg-sun lg:mt-0 px-5 py-4"><summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><b className="block text-xl">{tr("ممكن توفّر حوالي ", "You could save about ")}{savedText(saved)}{tr(" بالأسبوع", " a week")}</b><span className="text-sm underline underline-offset-4">{tr("هاد تقدير. كيف حسبناه؟", "This is an estimate. How we got it")}</span></summary><p className="mt-2 text-sm">{s.profile!.wait}{tr(" دقيقة انتظار × ", " min of waiting × ")}{s.matches[0].goodDays.length}{tr(" أيام مع ", " days with ")}{s.matches[0].student.name}{tr(" × مشوارين باليوم = ", " × 2 trips a day = ")}{saved}{tr(" دقيقة.", " minutes.")}</p></details>}
       {s.profile && <div className={`mt-4 grid gap-3 ${rider ? "grid-cols-2" : ""}`}>

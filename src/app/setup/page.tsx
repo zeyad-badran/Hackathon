@@ -1,10 +1,10 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, MapPin } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { AreaMap } from "@/components/AreaMap";
-import { Journey, Traveller } from "@/components/Journey";
+import { AinTraveller, Journey } from "@/components/Journey";
 import { LangButton } from "@/components/Lang";
 import { Btn } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
@@ -19,7 +19,7 @@ const Tile = ({ on, className = "", ...p }: React.ComponentProps<"button"> & { o
     className={`grid justify-items-center gap-1 rounded-3xl p-3 text-lg font-extrabold transition duration-200 active:scale-95 ${on ? "chosen bg-sun text-ink" : "bg-white/10 text-white hover:bg-white/15"} ${className}`} />
 );
 
-/** One bar for each question, filled up to the one on the screen. The header says the same in words, so screen readers skip the bars. */
+/** One bar for each question, filled up to the one on the screen. Screen readers skip the bars and hear the same in words from the header. */
 const Bars = ({ step, total, className = "" }: { step: number; total: number; className?: string }) => (
   <div aria-hidden data-testid="bars" className={`flex gap-2 ${className}`}>
     {Array.from({ length: total }, (_, i) => (
@@ -27,6 +27,25 @@ const Bars = ({ step, total, className = "" }: { step: number; total: number; cl
         <span className={`block h-full origin-left rounded-full bg-sun transition-transform duration-500 ease-out rtl:origin-right motion-reduce:transition-none ${i <= step ? "scale-x-100" : "scale-x-0"}`} />
       </span>
     ))}
+  </div>
+);
+
+/** The name goes on a road sign. The road under it lights up with each letter. */
+const NameSign = ({ value, ...p }: React.ComponentProps<"input"> & { value: string }) => (
+  <div>
+    <label className="relative z-10 block cursor-text rounded-3xl bg-road p-1.5 shadow-[0_14px_30px_rgb(0_0_0/0.35)] transition-shadow focus-within:ring-4 focus-within:ring-sun">
+      <span className="flex items-center gap-3 rounded-[1.15rem] border-2 border-white/70 py-3 pe-3 ps-4">
+        <span className="min-w-0 grow">
+          <span aria-hidden className="block font-bold text-white/85">{tr("عطريق", "On the way with")}</span>
+          <input {...p} value={value} placeholder={tr("اسمك", "Your name")} className="block h-14 w-full bg-transparent text-4xl font-extrabold text-white caret-sun !outline-none placeholder:text-white/45" />
+          <span aria-hidden className="mt-1 flex gap-1.5">
+            {Array.from({ length: 8 }, (_, i) => <i key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i < value.trim().length ? "bg-sun" : "bg-white/25"}`} />)}
+          </span>
+        </span>
+        <span aria-hidden className={`grid size-16 shrink-0 place-items-center rounded-2xl transition-colors duration-300 ${value.trim() ? "bg-sun text-ink" : "bg-white/15 text-white"}`}>{value.trim() ? <Check size={36} strokeWidth={3} /> : <MapPin size={32} strokeWidth={2.5} />}</span>
+      </span>
+    </label>
+    <div aria-hidden className="mx-auto flex w-3/5 justify-between"><i className="h-9 w-2.5 rounded-b bg-[#8a7bb8]" /><i className="h-9 w-2.5 rounded-b bg-[#8a7bb8]" /></div>
   </div>
 );
 
@@ -85,7 +104,7 @@ function Steps() {
           <button type="button" onClick={back} aria-label={tr("رجوع", "Back")} className="grid size-11 place-items-center"><ArrowRight size={24} className="ltr:rotate-180" /></button>
           <span className="font-extrabold">{tr("خلينا نتعرف", "Let's get to know you")}</span>
           <LangButton className="ms-auto text-white hover:bg-white/10" />
-          <span className="pe-2 text-white/75">{step + 1}{tr(" من ", " of ")}{total}</span>
+          <span className="sr-only">{step + 1}{tr(" من ", " of ")}{total}</span>
         </header>
         <Bars step={step} total={total} className="mx-auto w-full max-w-md px-5 pt-1 pb-3 lg:hidden" />
         <div className="mx-auto w-full max-w-md lg:max-w-none"><Journey step={step} steps={total} name={name} role={p.role} area={p.area && AREAS[p.area].name} /></div>
@@ -98,11 +117,11 @@ function Steps() {
           {text[q][1] && <p className="mt-1 text-lg text-white/80">{text[q][1]}</p>}
 
           <div className="mt-5" role={q === "name" ? undefined : "group"} aria-labelledby="question">
-            {q === "name" && <input aria-labelledby="question" aria-invalid={tried && !done.name} aria-describedby={tried && !done.name ? "miss" : undefined} value={p.name} maxLength={20} autoComplete="given-name" enterKeyHint="next" onChange={(e) => setP({ ...p, name: e.target.value })} className="h-16 w-full rounded-3xl bg-white px-5 text-2xl font-bold text-ink" />}
+            {q === "name" && <NameSign aria-labelledby="question" aria-invalid={tried && !done.name} aria-describedby={tried && !done.name ? "miss" : undefined} value={p.name ?? ""} maxLength={20} autoComplete="given-name" enterKeyHint="next" onChange={(e) => setP({ ...p, name: e.target.value })} />}
 
             {q === "role" && <div className="grid grid-cols-2 gap-3">
               {([["rider", tr("بدي توصيلة", "I need a ride")], ["driver", tr("معي سيارة", "I have a car")]] as [Role, string][]).map(([r, label]) => (
-                <Tile key={r} on={p.role === r} onClick={() => setP({ ...p, role: r })} className="py-5"><svg viewBox="-62 -72 124 78" className="w-full max-w-40" aria-hidden><rect x="-62" y="-3" width="124" height="5" rx="2.5" fill="currentColor" opacity=".25" /><g className="art"><Traveller role={r} /></g></svg>{label}</Tile>
+                <Tile key={r} on={p.role === r} onClick={() => setP({ ...p, role: r })} className="py-5"><svg viewBox="-62 -104 124 114" className="w-full max-w-44 rounded-2xl bg-road-soft" aria-hidden><path d="M-54 1H54" stroke="var(--color-mint)" strokeWidth="3" strokeLinecap="round" strokeDasharray="12 9" /><g className="art"><AinTraveller role={r} /></g></svg>{label}</Tile>
               ))}
             </div>}
 
@@ -111,7 +130,7 @@ function Steps() {
             {q === "me" && <>
               <div className="grid grid-cols-2 gap-3">
                 {([["f", tr("طالبة", "Woman")], ["m", tr("طالب", "Man")]] as [Gender, string][]).map(([g, label]) => (
-                  <Tile key={g} on={p.gender === g} onClick={() => setP({ ...p, gender: g })} className="py-5"><svg viewBox="-40 -80 80 84" className="h-28" aria-hidden><g transform={g === "f" ? "scale(-1 1)" : undefined}><g className="art"><Traveller cap /></g></g></svg>{label}</Tile>
+                  <Tile key={g} on={p.gender === g} onClick={() => setP({ ...p, gender: g })} className="py-5"><svg viewBox="-62 -104 124 114" className="w-full max-w-44 rounded-2xl bg-road-soft" aria-hidden><g className="art"><AinTraveller look={g === "f" ? "girl" : "boy"} /></g></svg>{label}</Tile>
                 ))}
               </div>
               <label className="mt-4 flex min-h-16 cursor-pointer items-center justify-between gap-3 rounded-3xl bg-white/10 px-5 py-3">

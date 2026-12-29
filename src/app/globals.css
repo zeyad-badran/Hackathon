@@ -95,8 +95,6 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 /* Setup: the student on the road. */
 .idle { animation: idle 1.6s ease-in-out infinite; }
 @keyframes idle { 50% { transform: translateY(-3px); } }
-.blink { animation: blink 4s infinite; }
-@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
 .land { animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
 @keyframes land { from { opacity: 0; transform: translateY(-30px); } }
 .flag { transform-origin: 46px 60px; animation: flag 1.8s ease-in-out infinite; }
@@ -142,10 +140,6 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .map-pin[data-way="side"] i { visibility: hidden; }
 .map-pin-sun span, .map-pin-sun i { background: var(--color-sun); }
 .map-pin-white span, .map-pin-white i { background: #fff; }
-/* Home: the sheet covers the end of the map on phones, and the tab bar covers it on tablets. */
-.home-map :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { bottom: 1.75rem; }
-@media (min-width: 48rem) { .home-map :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { bottom: 6.5rem; } }
-@media (min-width: 64rem) { .home-map :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { bottom: 0; } }
 .maplibregl-ctrl-attrib { font-size: 10px; direction: ltr; color: var(--color-ink); }
 
 /* The glass tab bar. The white tint keeps the dark labels readable over the night scene too. */

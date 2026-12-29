@@ -1,9 +1,12 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { ArrowUp, Lock } from "lucide-react";
+import { CarFront, EllipsisVertical, Lock } from "lucide-react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Avatar, Btn, Card, DemoTag, LinkBtn, Report, Screen } from "@/components/ui";
+import { Bubble, ChatBar, Composer, Typing } from "@/components/ChatUi";
+import { LangButton } from "@/components/Lang";
+import { about, Avatar, Btn, Card, LinkBtn, Report, Screen } from "@/components/ui";
 import { placeName } from "@/lib/areas";
 import { chatReply, hasLongNumber } from "@/lib/chat";
 import { pickupTime } from "@/lib/pickup";
@@ -21,6 +24,7 @@ export default function ChatPage() {
   const router = useRouter();
   const [text, setText] = useState("");
   const [warn, setWarn] = useState(false);
+  const [menu, setMenu] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const mate = student(id);
   const trip = s.trips.find((t) => t.studentId === id);
@@ -44,7 +48,7 @@ export default function ChatPage() {
 
   const send = (raw: string) => {
     const t = raw.trim();
-    if (!t) return;
+    if (!t || waiting) return;
     if (hasLongNumber(t)) return setWarn(true);
     setWarn(false); setText("");
     s.say(id, { me: true, text: t });
@@ -61,23 +65,29 @@ export default function ChatPage() {
       </div>
     </Screen>
   );
+  const lastReply = msgs.findLastIndex((m) => !m.me);
   return (
-    <Screen title={mate.name} back="/matches" nav={false} width="read">
-      <div className="flex flex-wrap items-center justify-between gap-2"><DemoTag text={tr("محاكاة، الردود تلقائية", "Simulation, automatic replies")} /><LinkBtn href={`/trip/${id}`} kind="soft" className="!min-h-11 !w-auto !px-4 !text-sm">{tr("افتح المشوار", "Open trip")}</LinkBtn></div>
-      <div className="grid gap-2 pb-44 pt-4" role="log" aria-label={tr(`الدردشة مع ${mate.name}`, `Chat with ${mate.name}`)}>
-        {!msgs.length && <div className="grid justify-items-center gap-2 py-8 text-center"><Avatar name={mate.name} size={72} /><b className="text-xl">{tr(`${by(mate, "وافق", "وافقت")} ${mate.name}. اتفقوا على التفاصيل`, `${mate.name} accepted. Agree on the details`)}</b><p className="text-sm text-muted">{tr("لا تبعت رقمك أو عنوان بيتك.", "Don't send your number or home address.")}</p></div>}
-        {msgs.map((m, i) => <p key={i} className={`rise w-fit max-w-[82%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 [overflow-wrap:anywhere] ${m.me ? "justify-self-start rounded-tr-md bg-road ltr:justify-self-end text-white" : "justify-self-end rounded-tl-md border border-line bg-white ltr:justify-self-start"}`}><span className="sr-only">{m.me ? tr("إنت: ", "You: ") : `${mate.name}: `}</span>{m.text}</p>)}
-        {waiting && <p className="flex w-fit gap-1.5 justify-self-end rounded-3xl rounded-tl-md ltr:justify-self-start border border-line bg-white px-4 py-4"><span className="sr-only">{mate.name} {by(mate, tr("عم يكتب", "is typing"), tr("عم تكتب", "is typing"))}</span>{[0, 1, 2].map((i) => <i key={i} aria-hidden className="size-2 animate-bounce rounded-full bg-road" style={{ animationDelay: `${i * 0.14}s` }} />)}</p>}
-        {msgs.length > 0 && <div className="mt-4"><Report id={id} name={mate.name} onDone={() => router.push("/matches")} /></div>}
-        <div ref={end} className="scroll-mb-44" />
-      </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-page from-80% to-transparent px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6 lg:start-[17rem] lg:px-8 lg:pb-6">
-        <div className="mx-auto max-w-[26rem] lg:max-w-[44rem]">
-          {warn && <p role="alert" className="mb-2 rounded-2xl bg-ink px-4 py-2.5 text-sm font-bold text-white">{tr("ما بعتناها، فيها رقم طويل. لسلامتك لا تشارك رقمك هون.", "Not sent. It has a long number. For your safety, don't share your number here.")}</p>}
-          <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{QUICK().map((q) => <button key={q} type="button" disabled={waiting} onClick={() => send(q)} className="min-h-11 shrink-0 rounded-full border border-line bg-white px-4 text-sm font-bold transition hover:border-road active:scale-95 disabled:opacity-45">{q}</button>)}</div>
-          <div className="flex gap-2"><input value={text} maxLength={300} onChange={(e) => { setText(e.target.value); setWarn(false); }} aria-label={tr(`اكتب لـ ${mate.name}`, `Write to ${mate.name}`)} placeholder={tr(`اكتب لـ ${mate.name}...`, `Write to ${mate.name}...`)} autoComplete="off" enterKeyHint="send" className="h-12 min-w-0 grow rounded-2xl border border-line bg-white px-4" /><button aria-label={tr("إرسال", "Send")} disabled={!text.trim() || waiting} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-road text-white transition active:scale-95 disabled:opacity-45"><ArrowUp /></button></div>
+    <Screen title={mate.name} nav={false} width="read" top={
+      <ChatBar back="/matches" href={`/match/${id}`} picture={<Avatar name={mate.name} size={44} />} title={mate.name} sub={tr("محاكاة، الردود تلقائية", "Simulation, automatic replies")}>
+        <Link href={`/trip/${id}`} aria-label={tr("افتح المشوار", "Open trip")} title={tr("افتح المشوار", "Open trip")} className="grid size-11 shrink-0 place-items-center rounded-full text-road hover:bg-road-soft"><CarFront size={23} /></Link>
+        <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setMenu(false); }}>
+          <button type="button" aria-label={tr("خيارات", "Options")} aria-expanded={menu} onClick={() => setMenu(!menu)} className="grid size-11 place-items-center rounded-full hover:bg-road-soft"><EllipsisVertical size={22} /></button>
+          {menu && <><button type="button" tabIndex={-1} aria-hidden onClick={() => setMenu(false)} className="fixed inset-0 cursor-default" />
+            <div className="rise absolute end-0 top-full grid w-72 justify-items-start rounded-2xl border border-line bg-white p-2 shadow-xl"><LangButton className="text-ink" /><div className="w-full px-2.5"><Report id={id} name={mate.name} onDone={() => router.push("/matches")} /></div></div></>}
         </div>
-      </form>
+      </ChatBar>
+    }>
+      <div className="pb-32 pt-6">
+        <div className="grid justify-items-center text-center"><Avatar name={mate.name} size={88} /><b className="mt-2 text-xl">{mate.name}</b><span className="text-sm text-muted">{about(mate)}</span>
+          <p className="mt-4 rounded-xl bg-sun-soft px-4 py-2 text-sm">{tr(`${by(mate, "وافق", "وافقت")} ${mate.name} على طلبك. لا تبعت رقمك أو عنوان بيتك.`, `${mate.name} accepted your request. Don't send your number or home address.`)}</p></div>
+        <div role="log" aria-label={tr(`الدردشة مع ${mate.name}`, `Chat with ${mate.name}`)} className="mt-3">
+          {msgs.map((m, i) => <Bubble key={i} me={m.me} first={msgs[i - 1]?.me !== m.me} who={m.me ? tr("إنت", "You") : mate.name} at={m.at} seen={i < lastReply}>{m.text}</Bubble>)}
+          {waiting && <Typing label={`${mate.name} ${by(mate, tr("عم يكتب", "is typing"), tr("عم تكتب", "is typing"))}`} />}
+        </div>
+        <div ref={end} className="scroll-mb-36" />
+      </div>
+      <Composer value={text} onChange={(v) => { setText(v); setWarn(false); }} onSend={send} busy={waiting} max={300} ideas={QUICK()} label={tr(`اكتب لـ ${mate.name}`, `Write to ${mate.name}`)} placeholder={tr("اكتب رسالة...", "Message...")}
+        warn={warn ? tr("ما بعتناها، فيها رقم طويل. لسلامتك لا تشارك رقمك هون.", "Not sent. It has a long number. For your safety, don't share your number here.") : undefined} />
     </Screen>
   );
 }

@@ -142,7 +142,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setFlex: (flex) => setData((d) => ({ ...d, flex })),
     block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id), chats: without(d.chats, id), taxis: Object.fromEntries(Object.entries(d.taxis).map(([k, t]) => [k, { ...t, ids: t.ids.filter((x) => x !== id) }]).filter(([, t]) => (t as Taxi).ids.length)) })),
     unblock: (id) => setData((d) => ({ ...d, blocked: d.blocked.filter((x) => x !== id) })),
-    say: (id, m) => setData((d) => ({ ...d, chats: { ...d.chats, [id]: [...(d.chats[id] ?? []), m] } })),
+    say: (id, m) => setData((d) => ({ ...d, chats: { ...d.chats, [id]: [...(d.chats[id] ?? []), { at: Date.now(), ...m }] } })),
     setNotify: () => setData((d) => ({ ...d, notify: true })),
     setFare: (fare) => setData((d) => ({ ...d, fare })),
     askTaxi: (day, ids) => setData((d) => ({ ...d, taxis: { ...d.taxis, [day]: { ids, at: Date.now(), ok: false, pays: true } } })),

@@ -45,8 +45,8 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 
 ## Character
 
-- His name is عين (Ain in English). He is the letter ع with a road for a body. The pictures are in `public/ain/`, and `src/components/Ain.tsx` shows them.
-- Each moment has its own picture: hello (main look, graduation cap), assistant and thinking (sunglasses and headphones, always on lime), card, reading, schedule, loading, waiting, match, empty, guide (meeting point), driver (the ride), code, done, sorry, nashmi (shemagh), pay (coin), taxi (taxi sign).
+- His name is عين (Ain in English). He is the letter ع with a road for a body. He has eyes but no mouth and no tongue, in every picture. The pictures are in `public/ain/`, and `src/components/Ain.tsx` shows them.
+- Each moment has its own picture: hello (main look, graduation cap), assistant and thinking (sunglasses and headphones, always on lime), card, reading, schedule, loading, waiting, match, empty, guide (meeting point), driver (the ride), rider (backpack, needs a ride), girl and boy (the student: setup question and account), code, done, sorry, nashmi (shemagh), pay (coin), taxi (taxi sign).
 - Do not use one picture for a different moment.
 - When you add a picture, add its name to `AinPose` and to the list in `public/sw.js`.
 

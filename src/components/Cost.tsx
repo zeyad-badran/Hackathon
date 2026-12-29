@@ -29,7 +29,6 @@ export function CostCard({ mate, fare, iDrive }: { mate: Student; fare: number; 
       <p className="mb-2 mt-4 text-sm font-bold">{tr("كم راكب بالسيارة؟", "How many riders in the car?")}</p>
       <div className="grid grid-cols-3 gap-2">{Array.from({ length: MAX_RIDERS }, (_, i) => i + 1).map((n) => <Chip key={n} on={riders === n} onClick={() => setRiders(n)}>{n}</Chip>)}</div>
       <div className="mt-2"><CarSum fare={fare} riders={riders} /></div>
-      <p className="border-t border-line pt-3 text-sm text-muted">{tr("بتدفعوا لبعض كاش أو كليك بعد المشوار. التطبيق بحسب بس، وما بمسك مصاري.", "You pay each other by cash or CliQ after the trip. The app only calculates and holds no money.")}</p>
     </Card>
   );
 }

@@ -6,7 +6,9 @@ import { DEMO_CLASSES, SEED } from "./seed";
 import { weekFromClasses } from "./time";
 import type { AreaId, ClassItem, Day, Gender, Match, Role, Week } from "./types";
 
-export type Profile = { name: string; gender: Gender; area: AreaId; role: Role; sameGenderOnly: boolean };
+export type Profile = { name: string; gender: Gender; area: AreaId; role: Role; sameGenderOnly: boolean;
+  /** Minutes usually spent waiting for transport. Used only for the saved-time estimate. */
+  wait?: number };
 export type Trip = {
   studentId: string;
   status: "pending" | "accepted";
@@ -19,9 +21,17 @@ export type Trip = {
 };
 /** How the card was checked: a photo of a card, or the demo card. The photo and the number are not kept. */
 export type CardKind = "read" | "sample";
-type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem[]; confirmed: boolean; trips: Trip[] };
+type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem[]; confirmed: boolean; trips: Trip[];
+  flex: 15 | 30 | 60;
+  /** Set once: the student promises to be on time and says how long they will wait. */
+  pledge: { minutes: number } | null;
+  blocked: string[];
+  /** Asked to hear about new students. */
+  notify: boolean;
+};
+type Ask = { studentId: string; days: Day[] };
 
-const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [] };
+const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], notify: false };
 const KEY = "3atareeqak-v1";
 /** Demo students answer after two seconds. */
 const ANSWER_MS = 2000;
@@ -36,6 +46,13 @@ type Store = Data & {
   setClasses: (c: ClassItem[]) => void;
   confirm: () => void;
   ask: (studentId: string, days: Day[]) => void;
+  /** Requests waiting for the promise. */
+  queue: Ask[];
+  promise: (minutes: number | null) => void;
+  setFlex: (f: Data["flex"]) => void;
+  block: (studentId: string) => void;
+  unblock: (studentId: string) => void;
+  setNotify: () => void;
   updateTrip: (studentId: string, patch: Partial<Trip>) => void;
   removeTrip: (studentId: string) => void;
   tryDemo: () => void;
@@ -46,6 +63,7 @@ const Ctx = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<Data>(EMPTY);
   const [ready, setReady] = useState(false);
+  const [queue, setQueue] = useState<Ask[]>([]);
 
   useEffect(() => {
     try {
@@ -72,10 +90,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [data.trips]);
 
   const week = useMemo(() => weekFromClasses(data.classes), [data.classes]);
-  const query = useMemo<Query | null>(() => (data.profile ? { ...data.profile, week } : null), [data.profile, week]);
+  const query = useMemo<Query | null>(() => (data.profile ? { ...data.profile, week, flex: data.flex, blocked: data.blocked } : null), [data.profile, week, data.flex, data.blocked]);
   const matches = useMemo(() => (query ? findMatches(query, SEED) : []), [query]);
 
-  const ask = useCallback((studentId: string, days: Day[]) => setData((d) => d.trips.some((t) => t.studentId === studentId) ? d : {
+  const send = useCallback((studentId: string, days: Day[]) => setData((d) => d.trips.some((t) => t.studentId === studentId) ? d : {
     ...d,
     trips: [...d.trips, {
       studentId, days, status: "pending", askedAt: Date.now(), off: [], meeting: MEETING_POINTS[0], done: 0,
@@ -83,17 +101,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }],
   }), []);
 
+  const ask = (studentId: string, days: Day[]) => (data.pledge ? send(studentId, days) : setQueue((q) => [...q, { studentId, days }]));
+
   const value: Store = {
-    ...data, ready, week, query, matches, ask,
+    ...data, ready, week, query, matches, ask, queue,
+    promise: (minutes) => {
+      if (minutes !== null) { setData((d) => ({ ...d, pledge: { minutes } })); queue.forEach((q) => send(q.studentId, q.days)); }
+      setQueue([]);
+    },
+    setFlex: (flex) => setData((d) => ({ ...d, flex })),
+    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id) })),
+    unblock: (id) => setData((d) => ({ ...d, blocked: d.blocked.filter((x) => x !== id) })),
+    setNotify: () => setData((d) => ({ ...d, notify: true })),
     // A new name needs a new card check.
     // Changing the profile or the schedule changes the matches, so old trips no longer fit.
-    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify(d.profile) === JSON.stringify(profile) ? d.trips : [] })),
+    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 }) ? d.trips : [] })),
     setCard: (card) => setData((d) => ({ ...d, card })),
     setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [] })),
     confirm: () => setData((d) => ({ ...d, confirmed: true })),
     updateTrip: (id, patch) => setData((d) => ({ ...d, trips: d.trips.map((t) => (t.studentId === id ? { ...t, ...patch } : t)) })),
     removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id) })),
-    tryDemo: () => setData({ profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
+    tryDemo: () => setData({ ...EMPTY, profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false, wait: 20 }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
     reset: () => setData(EMPTY),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

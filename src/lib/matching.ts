@@ -2,7 +2,12 @@ import { AREAS } from "./areas";
 import { toMin } from "./time";
 import { DAYS, type AreaId, type DayMatch, type Gender, type Match, type Role, type Student, type Week } from "./types";
 
-export type Query = { area: AreaId; role: Role; gender: Gender; sameGenderOnly: boolean; week: Week };
+export type Query = { area: AreaId; role: Role; gender: Gender; sameGenderOnly: boolean; week: Week;
+  /** Minutes the student can come early or stay late. 30 is the normal rule. */
+  flex?: number;
+  /** Students this person blocked. */
+  blocked?: string[];
+};
 
 export const MIN_PERCENT = 30;
 
@@ -11,14 +16,15 @@ export function areaScore(a: AreaId, b: AreaId) {
   return AREAS[a].near.includes(b) || AREAS[b].near.includes(a) ? 0.6 : 0;
 }
 
-export function gapScore(minutes: number) {
+export function gapScore(gap: number, flex = 30) {
+  const minutes = (gap * 30) / flex;
   if (minutes <= 30) return 1;
   if (minutes <= 60) return 0.6;
   if (minutes <= 90) return 0.3;
   return 0;
 }
 
-export function compareDays(mine: Week, theirs: Week): DayMatch[] {
+export function compareDays(mine: Week, theirs: Week, flex = 30): DayMatch[] {
   return DAYS.flatMap((day) => {
     const a = mine[day];
     if (!a) return [];
@@ -26,16 +32,16 @@ export function compareDays(mine: Week, theirs: Week): DayMatch[] {
     if (!b) return [{ day, score: 0, mine: a }];
     const startGap = Math.abs(toMin(a.start) - toMin(b.start));
     const endGap = Math.abs(toMin(a.end) - toMin(b.end));
-    return [{ day, score: (gapScore(startGap) + gapScore(endGap)) / 2, mine: a, theirs: b, startGap, endGap }];
+    return [{ day, score: (gapScore(startGap, flex) + gapScore(endGap, flex)) / 2, mine: a, theirs: b, startGap, endGap }];
   });
 }
 
 /** Fixed rules, no AI. The same input always gives the same result. */
 export function matchOne(q: Query, s: Student): Match | null {
-  if (s.role === q.role) return null;
+  if (s.role === q.role || q.blocked?.includes(s.id)) return null;
   if ((q.sameGenderOnly || s.sameGenderOnly) && s.gender !== q.gender) return null;
   const area = areaScore(q.area, s.area);
-  const days = compareDays(q.week, s.week);
+  const days = compareDays(q.week, s.week, q.flex);
   if (!area || !days.length) return null;
   const avg = days.reduce((t, d) => t + d.score, 0) / days.length;
   return {

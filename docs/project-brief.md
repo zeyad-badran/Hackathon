@@ -117,9 +117,10 @@ Seed 40 fictional students across the areas above: about 14 drivers and 26 rider
 
 ## 11. Rules
 
-- Do not build payments, student-to-student chat, or live GPS tracking. The trip screen is a simulation and says so.
+- Do not build payments, student-to-student chat, or live GPS tracking. The map is a simulation of a route. The trip screen is a simulation and says so.
 - Keep API keys on the server, in secrets.
-- University email verification is not built yet. Show the badge as "نموذج" and do not claim that it verifies anyone.
+- Every student passes a university card check before seeing anyone. The card is read on the student's device, and the photo and number are not kept. It is a first check: a photo cannot prove that a card is real. Confirming with the university is not built yet, so say that.
+- No prices or fare sharing. Paid passenger transport in Jordan needs a licence from the LTRC. Frame the app as "زمالة، مش توصيل بأجرة".
 - Never show an address, university number or surname.
 - Never present seeded data as real users.
 
@@ -159,3 +160,19 @@ Rules:
 4. Show the matches: "لقينا زملاء من منطقتك وبنفس دوامك".
 5. Send a request, then show it accepted.
 6. Backup if the internet or the AI fails: "جرّب بجدول جاهز".
+
+## 15. Added on 29 Dec 2026
+
+| Feature | Why |
+|---|---|
+| University card check on the device | "Not knowing the person" (15 of 41) |
+| Promise to be on time, with a waiting limit | "Keeping to the time" (19 of 41) |
+| "ليش هالزميل؟": the gap on each day, in words and colour | Shows that the match is a clear rule, not a black box |
+| Flexible time: 15, 30 or 60 minutes | Changes the limits of section 8 in proportion. 30 is the normal rule |
+| Saved-time estimate: wait x shared days x 2 | Always marked as an estimate |
+| Unsure times from the photo must be confirmed | The AI never guesses for the student |
+| Report and block | Safety. In the demo the report stays on the device |
+| Shared days in the phone's calendar | Weekly plan |
+| University dashboard (`/impact`) | Impact. Demo data, counts only |
+| QR code (`/qr`) that opens the demo | Judges try it on their phones |
+| Website and installable app | One code base |

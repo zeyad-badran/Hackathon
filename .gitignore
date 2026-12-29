@@ -10,3 +10,4 @@ out
 next-env.d.ts
 public/map/
 public/ocr/
+public/offline-files.json

@@ -1,6 +1,6 @@
 "use client";
-import { useParams } from "next/navigation";
-import { Avatar, Btn, Card, DayRow, DemoTag, LinkBtn, Screen } from "@/components/ui";
+import { useParams, useRouter } from "next/navigation";
+import { Avatar, Btn, Card, DayRow, DemoTag, LinkBtn, Report, Screen } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
 import { useStore } from "@/lib/store";
 import { by } from "@/lib/types";
@@ -8,6 +8,7 @@ import { by } from "@/lib/types";
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
   const s = useStore();
+  const router = useRouter();
   const m = s.matches.find((x) => x.student.id === id);
   const st = s.trips.find((t) => t.studentId === id)?.status;
   return (
@@ -18,6 +19,7 @@ export default function MatchPage() {
         <Card><h3 className="font-extrabold">كيف طلعت النسبة؟</h3><p className="mt-1 text-sm text-muted">{m.sameArea ? "نفس المنطقة، فبتنحسب كاملة." : "منطقة قريبة، فبتنحسب 60%."} وبنضربها بمعدل تقارب أوقاتكم بكل أيامك.</p><ul className="mt-2">{m.days.map((d) => <DayRow key={d.day} d={d} />)}</ul></Card>
         {st === "accepted" ? <LinkBtn href={`/trip/${id}`}>صار في موافقة، افتح المشوار</LinkBtn> : <Btn disabled={!!st || !m.goodDays.length} onClick={() => s.ask(m.student.id, m.goodDays)}>{st ? "بنستنى الرد..." : "اطلب تواصل"}</Btn>}
         <p className="text-center text-sm text-muted">بيانات التواصل ما بتظهر إلا إذا وافق الطرفين.</p>
+        <Report id={id} name={m.student.name} onDone={() => router.push("/matches")} />
       </div>}
     </Screen>
   );

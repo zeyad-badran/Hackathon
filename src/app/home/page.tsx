@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Avatar, Btn, Card, DemoTag, LinkBtn, Roads, Screen } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
 import { pickupTime } from "@/lib/pickup";
+import { savedMinutes, savedText } from "@/lib/saved";
 import { student, tripsForDay, useStore } from "@/lib/store";
 import { DAY_NAMES, fmt, nextDay } from "@/lib/time";
 import { DAYS, type Day } from "@/lib/types";
@@ -18,6 +19,7 @@ export default function Home() {
   const top3 = day ? s.matches.filter((m) => m.goodDays.includes(day) && !s.trips.some((t) => t.studentId === m.student.id)).slice(0, 3) : [];
   const waiting = s.trips.some((t) => t.status === "pending");
   const covered = (d: Day) => tripsForDay(s.trips, d).length > 0;
+  const saved = s.profile?.wait && s.matches[0]?.goodDays.length ? savedMinutes(s.profile.wait, s.matches[0].goodDays) : 0;
   return (
     <Screen title={s.profile ? `أهلا ${s.profile.name}` : ""}>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8"><div>
@@ -34,6 +36,7 @@ export default function Home() {
           </>}
         </section>
       )}
+      {saved > 0 && <details className="mt-4 rounded-3xl bg-sun px-5 py-4"><summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><b className="block text-xl">ممكن توفّر حوالي {savedText(saved)} بالأسبوع</b><span className="text-sm underline underline-offset-4">هاد تقدير. كيف حسبناه؟</span></summary><p className="mt-2 text-sm">{s.profile!.wait} دقيقة انتظار × {s.matches[0].goodDays.length} أيام مع {s.matches[0].student.name} × مشوارين باليوم = {saved} دقيقة.</p></details>}
       <h2 className="mb-2 mt-7 text-lg font-extrabold">أسبوعك</h2>
       <ul className="grid grid-cols-5 gap-1.5">{DAYS.map((d) => <li key={d} className={`rounded-2xl border py-3 text-center text-sm ${covered(d) ? "border-road bg-road-soft" : "border-line bg-white"} ${s.week[d] ? "" : "opacity-50"}`}><b className="block text-xs">{DAY_NAMES[d].replace("ال", "")}</b><span className="mt-1 block text-xs text-muted">{!s.week[d] ? "عطلة" : covered(d) ? student(tripsForDay(s.trips, d)[0].studentId)?.name : "فاضي"}</span></li>)}</ul>
       <Link href="/assistant" className="mt-4 flex items-center gap-3 rounded-3xl border border-line bg-white p-4"><Bot size={30} className="text-road" /><span className="grow"><b className="block">اسأل المساعد</b><span className="text-sm text-muted">&quot;بدي حدا من الجبيهة يوم الأحد الساعة 8&quot;</span></span><ChevronLeft size={20} className="text-muted" /></Link>

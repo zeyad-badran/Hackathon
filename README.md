@@ -19,10 +19,17 @@ Open http://localhost:3000. For photo reading and the AI assistant, copy `.env.e
 
 | Real | Simulated |
 |---|---|
-| Schedule reading, matching, percentages, weekly plan, assistant | The 40 students, their replies, the trip progress on the 3D map, university verification |
+| Schedule reading, matching, percentages, weekly plan, assistant, reading the card on the device | The 40 students, their replies, the trip progress on the 3D map, the dashboard numbers |
+
+The card check looks for the university, the name, a number and the expiry date. It cannot prove that a card is real, and it is not connected to the university.
 
 Map data © OpenStreetMap contributors, tiles by OpenFreeMap, routes by OSRM.
 
+## Pages for the presentation
+
+`/demo` opens a ready-made demo, `/qr` shows a QR code for it, `/impact` is the university dashboard.
+
+- [Prompts for Claude Code](docs/claude-code-prompts.md)
 - [Project brief](docs/project-brief.md)
 - [Research](docs/research.md)
 - [Workflow (PDF)](docs/3atareeqak-workflow.pdf)

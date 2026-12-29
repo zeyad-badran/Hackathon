@@ -1,10 +1,11 @@
 "use client";
-import { Check, Phone, Share2, ShieldAlert } from "lucide-react";
+import { CalendarPlus, Check, Phone, Share2, ShieldAlert } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar, Btn, Card, Chip, LinkBtn, Screen } from "@/components/ui";
+import { Avatar, Btn, Card, Chip, LinkBtn, Report, Screen } from "@/components/ui";
 import { AREAS, MEETING_POINTS } from "@/lib/areas";
+import { calendarFile } from "@/lib/ics";
 import { pickupTime } from "@/lib/pickup";
 import { ROUTES } from "@/lib/routes";
 import { student, tripsForDay, useStore } from "@/lib/store";
@@ -66,6 +67,15 @@ export default function TripPage() {
   const arrive = toTime(toMin(pickup) + AREAS[s.profile.area].minutes);
   const backup = tripsForDay(s.trips, day).filter((t) => t.studentId !== id);
   const fresh = s.matches.filter((m) => m.goodDays.includes(day) && !s.trips.some((t) => t.studentId === m.student.id)).slice(0, 2);
+  const saveCalendar = () => {
+    const file = calendarFile(active.filter((d) => s.week[d]).map((d) => {
+      const start = pickupTime(s.week[d]!.start, mate.week[d]?.start, s.profile!.area);
+      return { day: d, start, end: toTime(toMin(start) + AREAS[s.profile!.area].minutes), title: `عطريقك مع ${mate.name}`, place: trip.meeting };
+    }));
+    const url = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }));
+    Object.assign(document.createElement("a"), { href: url, download: "3atareeqak.ics" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
   const at = STAGES.indexOf(stage);
   const family = `أنا رايح على الجامعة مع ${mate.name} (${DAY_NAMES[day]}). الطلعة ${fmt(pickup)} من ${trip.meeting}، والوصول تقريباً ${fmt(arrive)}. من تطبيق عطريقك (نسخة تجريبية).`;
   const LEGS: Record<Stage, { from: number; to: number; ms: number }> = {
@@ -121,11 +131,13 @@ export default function TripPage() {
         <Card>
           <div className="flex items-center gap-3"><Avatar name={mate.name} /><div className="grow"><b className="block text-lg">{mate.name}</b><span className="text-sm text-muted">{mate.role === "driver" ? by(mate, "السائق", "السائقة") : by(mate, "الراكب", "الراكبة")} · رقم التواصل بظهر هون بالنسخة الحقيقية</span></div></div>
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4"><div><dt className="text-sm text-muted">الطلعة</dt><dd className="text-2xl font-extrabold">{fmt(pickup)}</dd></div><div><dt className="text-sm text-muted">الوصول تقريباً</dt><dd className="text-2xl font-extrabold">{fmt(arrive)}</dd></div></dl>
-          <p className="mt-2 text-sm text-muted">حسبنا 20 دقيقة زيادة للأزمة والمشي للقاعة.</p>
+          <p className="mt-2 text-sm text-muted">حسبنا 20 دقيقة زيادة للأزمة والمشي للقاعة.{s.pledge ? ` ووعدت تستنى لحد ${s.pledge.minutes} ${s.pledge.minutes > 10 ? "دقيقة" : "دقايق"} إذا تأخر الثاني.` : ""}</p>
+          <Btn kind="soft" className="mt-3" onClick={saveCalendar}><CalendarPlus size={19} />ضيف أيامكم على التقويم</Btn>
         </Card>
         <Card><b>نقطة اللقاء</b><p className="text-sm text-muted">مكان عام بس، مش عنوان البيت.</p><div className="mt-2 grid gap-2">{MEETING_POINTS.map((p) => <Chip key={p} on={trip.meeting === p} onClick={() => s.updateTrip(id, { meeting: p })} className="text-start">{p}</Chip>)}</div></Card>
         <Btn kind="soft" onClick={() => { s.updateTrip(id, { off: [...trip.off, day] }); setCancelled(true); }}>جرّب: {mate.name} {by(mate, "اعتذر", "اعتذرت")} الصبح</Btn>
         <button className="min-h-11 font-bold text-stop underline underline-offset-4" onClick={() => { s.removeTrip(id); router.push("/trips"); }}>إلغاء الاتفاق مع {mate.name}</button>
+        <Report id={id} name={mate.name} onDone={() => router.push("/trips")} />
       </div>}
 
       {stage === "arrived" && <Card className="mt-4 text-center">

@@ -1,5 +1,6 @@
 "use client";
-import { CalendarDays, IdCard, KeyRound, MapPin, UserRoundCheck, Users } from "lucide-react";
+import { CalendarDays, HandCoins, IdCard, KeyRound, MapPin, UserRoundCheck, Users } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { InstallApp } from "@/components/Pwa";
 import { Btn, LinkBtn } from "@/components/ui";
@@ -18,6 +19,7 @@ const STEPS = [
 const SAFE = [
   { I: UserRoundCheck, t: "للطلاب بس", d: "ما حدا بشوف الزملاء قبل فحص البطاقة." },
   { I: MapPin, t: "نقطة لقاء عامة", d: "بنعرض اسم المنطقة، مش عنوان بيتك." },
+  { I: HandCoins, t: "زمالة، مش توصيل بأجرة", d: "ما في دفع ولا أسعار جوا التطبيق." },
   { I: KeyRound, t: "رمز قبل ما تطلع", d: "بأكد إنك طالع مع الشخص الصح." },
 ];
 
@@ -78,7 +80,7 @@ export default function Welcome() {
       <footer className="bg-ink text-white">
         <div className="mx-auto grid max-w-md gap-5 px-6 py-12 lg:max-w-6xl lg:grid-cols-[1fr_24rem] lg:items-center lg:px-8">
           <div><p className="text-3xl font-extrabold">طريقي طريقك</p><p className="mt-2 text-white/75">نسخة تجريبية لمسابقة ASUnite 2026. الزملاء والمشاوير محاكاة.</p></div>
-          <div className="grid gap-3">{start}<InstallApp className="bg-white/10" /></div>
+          <div className="grid gap-3">{start}<InstallApp className="bg-white/10" /><div className="flex justify-center gap-6"><Link href="/impact" className="min-h-11 content-center underline underline-offset-4">لوحة الجامعة</Link><Link href="/qr" className="min-h-11 content-center underline underline-offset-4">جرّبها على تلفونك</Link></div></div>
         </div>
       </footer>
     </main>

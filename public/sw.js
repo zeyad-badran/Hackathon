@@ -1,7 +1,16 @@
 // Lets the installed app open without internet. API answers are never saved.
-const CACHE = "3atareeqak-2";
-const PAGES = ["/", "/home", "/matches", "/trips", "/me", "/assistant", "/setup", "/verify", "/schedule"];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(PAGES.map((p) => c.add(p)))).then(() => self.skipWaiting())); });
+const CACHE = "3atareeqak-3";
+const PAGES = ["/", "/home", "/matches", "/trips", "/me", "/assistant", "/setup", "/verify", "/schedule", "/impact", "/demo", "/map-style.json", "/map/maplibre-gl-worker.mjs", "/map/maplibre-gl-shared.mjs"];
+// The 40 demo students, so any trip opens without internet.
+const TRIPS = Array.from({ length: 40 }, (_, i) => `/trip/demo-${String(i + 1).padStart(2, "0")}`);
+
+/** Saves the pages and every built file. The list comes from scripts/list-files.mjs. */
+async function saveAll() {
+  const c = await caches.open(CACHE);
+  const files = await fetch("/offline-files.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  await Promise.allSettled([...PAGES, ...TRIPS, ...files].map((p) => c.add(p)));
+}
+self.addEventListener("install", (e) => { e.waitUntil(saveAll().then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 const keep = (req, res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; };
 self.addEventListener("fetch", (e) => {

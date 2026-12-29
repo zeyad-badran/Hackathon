@@ -1,12 +1,13 @@
 "use client";
-import { ArrowRight, Bot, CalendarDays, House, UserRound, Users } from "lucide-react";
+import { ArrowRight, Bot, CalendarDays, ChevronDown, House, Moon, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { InstallApp } from "@/components/Pwa";
 import { AREAS } from "@/lib/areas";
+import { gapScore } from "@/lib/matching";
 import { useStore } from "@/lib/store";
-import { DAY_NAMES, fmt, gapText } from "@/lib/time";
+import { DAY_NAMES, fmt, gapText, toMin } from "@/lib/time";
 import { by, type DayMatch, type Match } from "@/lib/types";
 
 const base = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition active:scale-[.98] disabled:opacity-45 disabled:active:scale-100";
@@ -54,6 +55,14 @@ export function Roads({ score, className = "" }: { score: number; className?: st
   );
 }
 
+/** How close two times are, in words and colour. It uses the same rule as the percentage. */
+function Gap({ min }: { min: number }) {
+  const { flex } = useStore();
+  const g = gapScore(min, flex);
+  const [word, color] = g === 1 ? ["ممتاز", "#2f8f4e"] : g === 0.6 ? ["مقبول", "#d98a00"] : g ? ["بعيد شوي", "#c2410c"] : ["ما بزبط", "#b3341f"];
+  return <span className="inline-flex items-center gap-1.5 text-muted"><i aria-hidden className="size-2.5 rounded-full" style={{ background: color }} />{gapText(min)}، {word}</span>;
+}
+
 export function DayRow({ d }: { d: DayMatch }) {
   return (
     <li className="grid grid-cols-[4.5rem_1fr] items-center gap-3 border-t border-line py-3 first:border-0">
@@ -61,8 +70,8 @@ export function DayRow({ d }: { d: DayMatch }) {
       {d.theirs ? (
         <div className="flex items-center gap-3">
           <div className="grow text-sm leading-6">
-            <div>الروحة {fmt(d.theirs.start)} <span className="text-muted">({gapText(d.startGap!)})</span></div>
-            <div>الرجعة {fmt(d.theirs.end)} <span className="text-muted">({gapText(d.endGap!)})</span></div>
+            <div>الروحة {fmt(d.theirs.start)} <Gap min={d.startGap!} /></div>
+            <div>الرجعة {fmt(d.theirs.end)} <Gap min={d.endGap!} /></div>
           </div>
           <Roads score={d.score} className="w-20 shrink-0" />
         </div>
@@ -70,6 +79,9 @@ export function DayRow({ d }: { d: DayMatch }) {
     </li>
   );
 }
+
+/** Days when both go home late, which is when transport is hardest to find. */
+const lateDays = (m: Match) => m.days.filter((d) => d.theirs && d.score >= 0.6 && toMin(d.mine.end) >= 960 && toMin(d.theirs.end) >= 960).length;
 
 export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode }) {
   return (
@@ -89,7 +101,13 @@ export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode })
           </li>
         ))}
       </ul>
-      {action && <div className="mt-3">{action}</div>}
+      {lateDays(m) > 0 && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-road-dark"><Moon size={16} />بترجعوا سوا بعد الأربعة</p>}
+      <details className="group mt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-bold text-road [&::-webkit-details-marker]:hidden">ليش {m.student.name}؟<ChevronDown size={16} className="transition group-open:rotate-180" /></summary>
+        <p className="text-sm text-muted">{m.sameArea ? "نفس منطقتك." : "منطقة قريبة، فبننزّل النسبة لـ 60%."} وهاد الفرق بينكم كل يوم:</p>
+        <ul>{m.days.map((d) => <DayRow key={d.day} d={d} />)}</ul>
+      </details>
+      {action && <div className="mt-2">{action}</div>}
     </Card>
   );
 }
@@ -101,6 +119,42 @@ const NAV = [
   { href: "/trips", label: "مشاويري", Icon: CalendarDays },
   { href: "/me", label: "حسابي", Icon: UserRound },
 ];
+
+const PATIENCE = [5, 10, 15];
+/** Asked once, before the first request. Keeping to the time was the top worry in our survey. */
+function PromiseSheet() {
+  const s = useStore();
+  const [on, setOn] = useState(false);
+  const [min, setMin] = useState(5);
+  if (!s.queue.length) return null;
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="promise" className="fixed inset-0 z-30 grid items-end bg-ink/60 lg:place-items-center" onKeyDown={(e) => { if (e.key === "Escape") s.promise(null); }}>
+      <div className="rise w-full rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:max-w-md lg:rounded-3xl">
+        <h2 id="promise" className="text-2xl font-extrabold">قبل ما تبعت الطلب</h2>
+        <p className="mt-1 text-muted">أكتر إشي بخوّف الطلاب إنه الثاني يتأخر. زميلك رح يشوف وعدك.</p>
+        <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-line px-4 font-bold"><input autoFocus type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-6 accent-(--color-road)" />بوعد ألتزم بالوقت</label>
+        <p className="mb-2 mt-4 font-bold">إذا تأخر زميلي، بستنى لحد:</p>
+        <div className="grid grid-cols-3 gap-2">{PATIENCE.map((x) => <Chip key={x} on={min === x} onClick={() => setMin(x)}>{x === 15 ? "15 دقيقة" : `${x} دقايق`}</Chip>)}</div>
+        <Btn className="mt-5" disabled={!on} onClick={() => s.promise(min)}>ابعت الطلب</Btn>
+        <Btn kind="soft" className="mt-2" onClick={() => s.promise(null)}>إلغاء</Btn>
+      </div>
+    </div>
+  );
+}
+
+const REASONS = ["ما بلتزم بالوقت", "سلوك مش مريح", "شكله مش طالب", "إشي ثاني"];
+export function Report({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
+  const s = useStore();
+  const [open, setOpen] = useState(false);
+  if (!open) return <button className="min-h-11 text-sm text-muted underline underline-offset-4" onClick={() => setOpen(true)}>إبلاغ أو حظر</button>;
+  return (
+    <Card className="rise"><b>شو المشكلة مع {name}؟</b>
+      <div className="mt-3 grid grid-cols-2 gap-2">{REASONS.map((r) => <Chip key={r} onClick={() => { s.block(id); onDone(); }}>{r}</Chip>)}</div>
+      <p className="mt-3 text-sm text-muted">بنخفيه عنك فوراً وبنلغي المشاوير معه. بالنسخة الحقيقية بيوصل البلاغ لفريق المتابعة.</p>
+      <button className="min-h-11 font-bold underline underline-offset-4" onClick={() => setOpen(false)}>رجوع</button>
+    </Card>
+  );
+}
 
 const WIDTH = { form: "lg:max-w-xl", read: "lg:max-w-3xl", wide: "lg:max-w-6xl" };
 
@@ -136,6 +190,7 @@ export function Screen({ title, back, nav = true, needs = "schedule", width = "w
         </header>
         <main className={`grow px-4 lg:px-8 lg:pb-12 ${nav ? "pb-28" : "pb-8"}`}>{show ? children : <p className="py-20 text-center text-muted">لحظة...</p>}</main>
       </div>
+      <PromiseSheet />
       {nav && (
         <nav aria-label="التنقل" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           <ul className="mx-auto flex max-w-md">

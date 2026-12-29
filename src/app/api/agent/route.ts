@@ -18,6 +18,7 @@ const Body = z.object({
   name: z.string().max(30),
   query: z.object({
     area: Area, role: z.enum(["driver", "rider"]), gender: z.enum(["f", "m"]), sameGenderOnly: z.boolean(),
+    flex: z.union([z.literal(15), z.literal(30), z.literal(60)]).optional(), blocked: z.array(z.string().max(20)).max(100).optional(),
     week: z.partialRecord(z.enum(DAYS), z.object({ start: Time, end: Time })),
   }),
 });

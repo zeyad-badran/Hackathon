@@ -1,3 +1,6 @@
+import { calendarFile } from "@/lib/ics";
+import { impact } from "@/lib/impact";
+import { savedMinutes, savedText } from "@/lib/saved";
 import { checkCard, passed, skeleton } from "@/lib/card";
 import { describe, expect, it } from "vitest";
 import { areaScore, findMatches, gapScore, matchOne, type Query } from "@/lib/matching";
@@ -25,7 +28,7 @@ describe("schedule", () => {
 });
 
 describe("matching rules from the brief", () => {
-  it("scores gaps at the exact limits", () => { expect([30, 31, 60, 61, 90, 91].map(gapScore)).toEqual([1, 0.6, 0.6, 0.3, 0.3, 0]); });
+  it("scores gaps at the exact limits", () => { expect([30, 31, 60, 61, 90, 91].map((g) => gapScore(g))).toEqual([1, 0.6, 0.6, 0.3, 0.3, 0]); });
   it("scores areas both ways", () => { expect(areaScore("shafa", "shafa")).toBe(1); expect(areaScore("abunseir", "shafa")).toBe(0.6); expect(areaScore("shafa", "zarqa")).toBe(0); });
   it("gives 100 to the same area and times", () => { expect(matchOne(q(), s())?.percent).toBe(100); });
   it("gives 60 to a neighbouring area with the same times", () => { expect(matchOne(q(), s({ area: "abunseir" }))?.percent).toBe(60); });
@@ -89,5 +92,31 @@ describe("university card", () => {
   it("marks the demo card", () => { expect(checkCard("بطاقة نموذج للتجربة", "x", today).sample).toBe(true); });
   it("compares names across the two alphabets", () => {
     for (const [a, e] of [["زيد", "Zaid"], ["محمد", "Mohammed"], ["سارة", "Sarah"], ["خالد", "Khaled"], ["قيس", "Qais"], ["عبدالله", "Abdullah"]]) expect(skeleton(a), a).toBe(skeleton(e));
+  });
+});
+
+describe("extra features", () => {
+  it("flexible time widens the rule and strict time narrows it", () => {
+    expect([gapScore(45, 15), gapScore(45), gapScore(45, 60)]).toEqual([0.3, 0.6, 1]);
+    expect(findMatches(q({ flex: 60 }), SEED).length).toBeGreaterThanOrEqual(findMatches(q(), SEED).length);
+  });
+  it("never shows a blocked student", () => {
+    const first = findMatches(q(), SEED)[0].student.id;
+    expect(findMatches(q({ blocked: [first] }), SEED).some((m) => m.student.id === first)).toBe(false);
+    expect(localReply("مين أنسب حدا إلي؟", q({ blocked: [first] }), "زيد").matches.some((m) => m.student.id === first)).toBe(false);
+  });
+  it("estimates the saved time", () => { expect(savedMinutes(20, ["sun", "tue", "thu"])).toBe(120); expect(savedText(120)).toBe("ساعتين"); });
+  it("writes a weekly calendar file", () => {
+    const f = calendarFile([{ day: "sun", start: "08:00", end: "08:10", title: "عطريقك، مع سارة", place: "مدخل المنطقة الرئيسي" }], new Date(2026, 11, 29));
+    expect(f).toContain("DTSTART:20270103T080000");
+    expect(f).toContain("SUMMARY:عطريقك، مع سارة");
+    expect(f.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+  });
+  it("adds up the university numbers", () => {
+    const r = impact(SEED);
+    expect(r.drivers + r.riders).toBe(40);
+    expect(r.matched).toBeLessThanOrEqual(r.riders);
+    expect(r.table.every((t) => t.cells.every((c) => c.alone <= c.riders))).toBe(true);
+    expect(r.table.flatMap((t) => t.cells).reduce((n, c) => n + c.riders, 0)).toBe(SEED.filter((s) => s.role === "rider" && s.week.sun).length);
   });
 });

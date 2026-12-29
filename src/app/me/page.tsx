@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Avatar, Btn, Card, DemoTag, LinkBtn, Screen } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
 import { InstallApp } from "@/components/Pwa";
-import { useStore } from "@/lib/store";
+import { student, useStore } from "@/lib/store";
 
 export default function Me() {
   const s = useStore();
@@ -20,6 +20,8 @@ export default function Me() {
         <LinkBtn href="/setup" kind="soft">عدّل بياناتي</LinkBtn><LinkBtn href="/schedule" kind="soft">عدّل جدولي</LinkBtn><InstallApp className="border border-line bg-white lg:hidden" />
         <Card><h3 className="font-extrabold">خصوصيتك</h3><ul className="mt-2 grid list-disc gap-1 ps-5 text-sm text-muted"><li>بياناتك محفوظة على هالجهاز بس.</li><li>بطاقتك بتنقرأ على جهازك، وصورتها ورقمك الجامعي ما بنحفظهم.</li><li>بنعرض اسمك الأول ومنطقتك العامة، بدون عنوان.</li><li>صورة الجدول ما بنخزنها عنا. بتروح لخدمة الذكاء الاصطناعي عشان تنقرأ.</li><li>الخريطة بتجيب الشوارع من خدمة OpenFreeMap. ما بنستخدم موقعك.</li><li>رسائلك للمساعد ممكن تروح لنفس الخدمة.</li></ul></Card>
         <Card><h3 className="font-extrabold">نسخة تجريبية</h3><p className="mt-1 text-sm text-muted">الزملاء والموافقات والمشاوير محاكاة. فحص البطاقة أولي، والتأكيد مع الجامعة لسا مش مبني.</p></Card>
+        {s.blocked.length > 0 && <Card><h3 className="font-extrabold">المحظورين</h3><ul className="mt-2">{s.blocked.map((id) => <li key={id} className="flex items-center justify-between border-t border-line py-2 first:border-0">{student(id)?.name}<button className="min-h-11 px-2 font-bold text-road underline underline-offset-4" onClick={() => s.unblock(id)}>شيل الحظر</button></li>)}</ul></Card>}
+        <LinkBtn href="/impact" kind="soft">لوحة الجامعة</LinkBtn>
         {sure ? <div className="grid grid-cols-2 gap-2"><Btn kind="stop" onClick={() => { s.reset(); router.push("/"); }}>أكيد، امسح</Btn><Btn kind="soft" onClick={() => setSure(false)}>لا</Btn></div> : <Btn kind="stop" onClick={() => setSure(true)}>امسح بياناتي</Btn>}
       </div>}
     </Screen>

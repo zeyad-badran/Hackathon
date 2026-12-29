@@ -15,6 +15,8 @@ export function Pwa() {
     addEventListener("beforeinstallprompt", offer);
     addEventListener("appinstalled", done);
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => { /* The website works without it. */ });
+    // An old worker on the same address would hide new code while developing.
+    if (process.env.NODE_ENV !== "production") navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => x.unregister()));
     return () => { removeEventListener("beforeinstallprompt", offer); removeEventListener("appinstalled", done); };
   }, []);
   return null;

@@ -13,8 +13,8 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 ## Brand
 
 - Files are in `public/brand/`. Use `logo-mark.svg` in the header and `app-icon.svg` for the app icon. Do not redraw the logo.
-- Colors: ink `#12302B`, green `#0F8A6C`, yellow `#FFBE1A`, light green for dark backgrounds `#2FC39C`, page background `#F6F8F5`.
-- Yellow is an accent. Never put white text on it.
+- Colors: ink `#231942`, violet `#6A3FD1`, lime `#C6F135`, light violet for dark backgrounds `#A98BFF`, page background `#F8F6FB`. They are set in `src/app/globals.css`.
+- Lime is an accent. Never put white text on it, and never use it for text on white.
 - Font: Almarai. Right to left everywhere.
 
 ## How to work
@@ -29,8 +29,17 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 
 - Commit keys. Use `.env.local` on the laptop and Secrets on Replit.
 - Show a surname, address or university number.
+- Send a photo of a university card to Gemini or to any server. The card is read on the device in `src/lib/readCard.ts`, and the photo and the number are never saved.
+- Say that the card check proves someone is a student. It is a first check.
 - Present demo students as real users.
-- Add payments, live GPS tracking or student-to-student chat.
+- Add payments, prices or fare sharing, live GPS tracking or student-to-student chat.
+
+## Web and app
+
+- One Next.js app is both. Phones get bottom tabs, screens from 1024 px get a side menu (`Screen` in `src/components/ui.tsx`). Check every change at 390 px and 1440 px.
+- It installs from the browser: `src/app/manifest.ts`, `public/sw.js`, `src/components/Pwa.tsx`. The demo and the 3D ride must work offline after the first visit. When a file in `public/` changes, raise the number in `CACHE` in `public/sw.js`.
+- Order for a new student: setup, card, schedule, home. `Screen` guards it.
+- `/demo` opens the ready-made demo, `/qr` shows its QR code, `/impact` is the university dashboard with demo data.
 
 ## Map
 

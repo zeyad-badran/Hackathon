@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Btn, Chip, Screen } from "@/components/ui";
 import { AREAS, AREA_IDS } from "@/lib/areas";
+import { WAITS } from "@/lib/saved";
 import { useStore, type Profile } from "@/lib/store";
 
 export default function Setup() {
@@ -38,6 +39,9 @@ export default function Setup() {
           <div className="grid grid-cols-2 gap-2"><Chip on={p.gender === "f"} onClick={() => setP({ ...p, gender: "f" })}>طالبة</Chip><Chip on={p.gender === "m"} onClick={() => setP({ ...p, gender: "m" })}>طالب</Chip></div>
           <Miss when={!p.gender} />
         </fieldset>
+        {p.role === "rider" && <fieldset className="rise"><legend className="mb-2 font-bold">كم بتستنى المواصلات عادة؟ <span className="font-normal text-muted">(اختياري)</span></legend>
+          <div className="grid grid-cols-4 gap-2">{WAITS.map((w) => <Chip key={w} on={p.wait === w} onClick={() => setP({ ...p, wait: p.wait === w ? undefined : w })} className="!px-0">{w} د</Chip>)}</div>
+        </fieldset>}
         <label className="flex min-h-14 cursor-pointer items-center justify-between rounded-2xl border border-line bg-white px-4 font-bold">نفس الجنس فقط
           <input type="checkbox" checked={!!p.sameGenderOnly} onChange={(e) => setP({ ...p, sameGenderOnly: e.target.checked })} className="size-6 accent-(--color-road)" />
         </label>

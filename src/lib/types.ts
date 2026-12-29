@@ -4,7 +4,9 @@ export type Gender = "f" | "m";
 export type Role = "driver" | "rider";
 
 /** One course on the schedule. Times are 24-hour "HH:MM". */
-export type ClassItem = { id: string; name: string; days: Day[]; start: string; end: string };
+export type ClassItem = { id: string; name: string; days: Day[]; start: string; end: string;
+  /** The photo reader was not sure about this course. */
+  unsure?: boolean };
 
 /** First class start and last class end for each day the student is on campus. */
 export type Week = Partial<Record<Day, { start: string; end: string }>>;

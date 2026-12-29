@@ -9,6 +9,8 @@ import type { AreaId } from "@/lib/types";
 
 /** The driver reaches the meeting point after this share of the route. */
 export const MEET_AT = 0.16;
+/** The middle of the university buildings. */
+const CAMPUS: LngLat = [35.9005, 32.0405];
 export type Leg = { from: number; to: number; ms: number };
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -121,7 +123,10 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
     if (drive.current.key !== key) drive.current = { key, start };
     const driveStart = drive.current.start;
     const lift = { c: m.getCenter(), z: m.getZoom(), p: m.getPitch() };
-    if (!chase) fit(m, 900);
+    // At the end, the camera flies to the campus and circles it.
+    const landed = leg.from === 1 && !reduced();
+    if (landed) m.flyTo({ center: CAMPUS, zoom: 16.2, pitch: 60, bearing: m.getBearing() - 40, duration: 2600 });
+    else if (!chase) fit(m, 900);
     const frame = (now: number) => {
       const raw = leg.ms ? Math.max(0, Math.min(1, (now - driveStart) / leg.ms)) : 1;
       const eased = reduced() ? 1 : raw * raw * (3 - 2 * raw);
@@ -137,8 +142,9 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
       (m.getSource("car") as GeoJSONSource).setData(car(at, dir, m.getZoom()));
       (m.getSource("done") as GeoJSONSource).setData(lineOf(t.slice(0, Math.max(f, 0.0001))));
       if (now - told > 200 || raw === 1) { told = now; progress.current?.(f); }
+      if (landed && now - start > 2700) m.setBearing(m.getBearing() + 0.09);
       // Keep going until the car stops and the camera settles.
-      if (raw < 1 || now - start < 2200) id = requestAnimationFrame(frame);
+      if (raw < 1 || now - start < (landed ? 45000 : 2200)) id = requestAnimationFrame(frame);
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);

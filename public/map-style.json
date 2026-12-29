@@ -46,7 +46,7 @@
     false
    ],
    "paint": {
-    "fill-color": "#153732"
+    "fill-color": "#1a423b"
    }
   },
   {
@@ -69,7 +69,7 @@
     false
    ],
    "paint": {
-    "fill-color": "#1d5347"
+    "fill-color": "#236555"
    }
   },
   {
@@ -140,7 +140,7 @@
    },
    "id": "road-minor",
    "paint": {
-    "line-color": "#25504a",
+    "line-color": "#3a6d64",
     "line-width": [
      "interpolate",
      [
@@ -150,12 +150,12 @@
      [
       "zoom"
      ],
-     10,
-     0.3,
+     11,
+     0.4,
      14,
-     1.2,
+     2,
      17,
-     8
+     13
     ]
    }
   },
@@ -226,7 +226,7 @@
    },
    "id": "road-mid",
    "paint": {
-    "line-color": "#35665e",
+    "line-color": "#4b8478",
     "line-width": [
      "interpolate",
      [
@@ -314,7 +314,7 @@
    },
    "id": "road-main",
    "paint": {
-    "line-color": "#4a7f75",
+    "line-color": "#5f9a8d",
     "line-width": [
      "interpolate",
      [
@@ -354,29 +354,37 @@
       8
      ],
      0,
-     "#2a5a52",
+     "#5f9f92",
      20,
-     "#38716a",
+     "#74b3a5",
      60,
-     "#4c8b82"
+     "#8ac6b8"
     ],
     "fill-extrusion-height": [
-     "coalesce",
+     "*",
      [
-      "get",
-      "render_height"
+      "coalesce",
+      [
+       "get",
+       "render_height"
+      ],
+      8
      ],
-     8
+     1.8
     ],
     "fill-extrusion-base": [
-     "coalesce",
+     "*",
      [
-      "get",
-      "render_min_height"
+      "coalesce",
+      [
+       "get",
+       "render_min_height"
+      ],
+      0
      ],
-     0
+     1.8
     ],
-    "fill-extrusion-opacity": 0.82,
+    "fill-extrusion-opacity": 0.9,
     "fill-extrusion-vertical-gradient": true
    }
   },
@@ -467,5 +475,8 @@
     "text-halo-width": 2
    }
   }
- ]
+ ],
+ "metadata": {
+  "note": "Building heights are drawn 1.8 times taller so they are easy to see."
+ }
 }

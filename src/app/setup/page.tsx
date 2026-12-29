@@ -80,14 +80,14 @@ function Steps() {
 
   const save = () => {
     s.setProfile({ ...(p as Profile), name });
-    router.push(!s.card || s.profile?.name !== name ? "/verify" : s.confirmed ? "/home" : "/schedule");
+    router.push("/home");
   };
   const next = () => {
     if (!done[q]) return setTried(true);
     setTried(false);
     if (last) save(); else history.pushState(null, "", `?q=${step + 1}`);
   };
-  const back = () => { setTried(false); if (step > 0) history.back(); else router.push(s.card ? "/me" : "/"); };
+  const back = () => { setTried(false); if (step > 0) history.back(); else router.push(s.card ? "/me" : s.profile ? "/home" : "/"); };
 
   const text: Record<Q, [string, string]> = {
     name: [tr("شو اسمك؟", "What's your name?"), tr("الاسم الأول بس.", "First name only.")],
@@ -147,7 +147,7 @@ function Steps() {
           {tried && !done[q] && <p id="miss" role="alert" className="mt-3 font-bold text-[#ffc2b5]">{q === "name" ? tr("اكتب اسمك عشان نكمّل.", "Write your name to continue.") : tr("اختار وحدة عشان نكمّل.", "Choose one to continue.")}</p>}
         </div>
         <div className="sticky bottom-0 z-10 mt-auto grid gap-2 bg-ink pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:static lg:mt-4">
-          <Btn type="submit" kind="sun" className="min-h-14 text-lg">{!last ? tr("التالي", "Next") : editing ? tr("احفظ", "Save") : tr("التالي: بطاقتك", "Next: your card")}</Btn>
+          <Btn type="submit" kind="sun" className="min-h-14 text-lg">{!last ? tr("التالي", "Next") : editing ? tr("احفظ", "Save") : tr("خلصت", "Done")}</Btn>
           {editing && !last && gap < 0 && <Btn onClick={save} className="border border-white/30 !bg-transparent">{tr("احفظ وارجع", "Save and go back")}</Btn>}
         </div>
       </form>

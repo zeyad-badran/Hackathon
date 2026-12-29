@@ -55,7 +55,7 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 
 - One Next.js app is both. Phones get bottom tabs, screens from 1024 px get a side menu (`Screen` in `src/components/ui.tsx`). Check every change at 390 px and 1440 px.
 - It installs from the browser: `src/app/manifest.ts`, `public/sw.js`, `src/components/Pwa.tsx`. The demo and the 3D ride must work offline after the first visit. When a file in `public/` changes, raise the number in `CACHE` in `public/sw.js`.
-- Order for a new student: setup, card, schedule, home. `Screen` guards it.
+- Order for a new student: setup, home, card, schedule. Home opens right after the questions and shows only the student's own road and the steps left. Other students show after the card and the schedule. `Screen` guards the other pages.
 - `/demo` opens the ready-made demo, `/qr` shows its QR code, `/impact` is the university dashboard with demo data.
 
 ## Map

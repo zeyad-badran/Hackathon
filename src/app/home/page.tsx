@@ -1,6 +1,6 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
@@ -17,6 +17,36 @@ import { DAY_NAMES, dayShort, fmt, nextDay } from "@/lib/time";
 import { DAYS, type Day } from "@/lib/types";
 
 const HomeMap = dynamic(() => import("@/components/HomeMap"), { ssr: false });
+
+/** Home right after the setup questions: the student's own road and the steps left. No other student shows before the card check. */
+function FirstSteps() {
+  const s = useStore();
+  const [noMap, setNoMap] = useState(false);
+  const p = s.profile;
+  const steps = [
+    { done: !!s.card, href: "/verify", title: tr("افحص بطاقتك الجامعية", "Check your university card"), note: tr("بتنقرأ على جهازك، وما بنحفظ الصورة.", "It is read on your device. We don't keep the photo."), go: tr("افحص بطاقتك", "Check your card") },
+    { done: s.confirmed && s.classes.length > 0, href: "/schedule", title: tr("ضيف جدولك", "Add your schedule"), note: tr("صوّره أو اختار أوقاتك.", "Take a photo or choose your times."), go: tr("ضيف جدولك", "Add your schedule") },
+  ];
+  const left = steps.filter((x) => !x.done);
+  const now = left[0];
+  if (!p || !now) return null;
+  return (
+    <section className="mx-auto w-full max-w-md px-4 pt-1 md:max-w-3xl lg:max-w-6xl lg:px-8">
+      <div className={`rounded-3xl border border-line bg-white p-2 ${noMap ? "" : "md:grid md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_24rem]"}`}>
+        {!noMap && <div className="relative isolate h-[clamp(14rem,32svh,20rem)] overflow-hidden rounded-2xl bg-ink text-white md:h-[26rem] lg:h-[28rem]"><HomeMap me={{ name: p.name, role: p.role, gender: p.gender, area: p.area }} sure={false} onFail={() => setNoMap(true)} /></div>}
+        <div className="flex flex-col justify-center px-3 pb-3 pt-4 md:px-6">
+          <h2 className="text-2xl font-extrabold leading-9">{left.length === 2 ? tr("باقي خطوتين عشان نلاقيلك زملاء", "2 steps left before we find you a match") : tr("باقي خطوة وحدة عشان نلاقيلك زملاء", "1 step left before we find you a match")}</h2>
+          <ol className="mt-4 grid gap-3">{steps.map((x, i) => (
+            <li key={x.href} className="flex items-start gap-3">
+              <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full font-extrabold ${x.done ? "bg-sun text-ink" : x === now ? "bg-road text-white" : "bg-road-soft text-road-dark"}`}>{x.done ? <Check size={20} strokeWidth={3} /> : i + 1}</span>
+              <span><b className="block leading-6">{x.title}{x.done && <span className="sr-only">{tr("، خلصت", ", done")}</span>}</b><span className="text-sm text-muted">{x.note}</span></span>
+            </li>))}</ol>
+          <LinkBtn href={now.href} className="mt-5">{now.go}</LinkBtn>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
   const s = useStore();
@@ -57,6 +87,7 @@ export default function Home() {
           </div>
         </section>
   ) : null;
+  if (s.ready && s.profile && !(s.card && s.confirmed && s.classes.length)) return <Screen title={tr(`أهلا ${s.profile.name}`, `Hi ${s.profile.name}`)} needs="profile" head={<FirstSteps />} foot={<JordanScene />}>{null}</Screen>;
   return (
     <Screen title={s.profile ? tr(`أهلا ${s.profile.name}`, `Hi ${s.profile.name}`) : ""} head={next} foot={<JordanScene />}>
       <div className="md:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8"><div>

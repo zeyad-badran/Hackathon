@@ -64,7 +64,7 @@ export default function Verify() {
   ] : [];
 
   return (
-    <Screen title={tr("بطاقتك الجامعية", "Your university card")} nav={false} back="/setup" needs="profile" width="form">
+    <Screen title={tr("بطاقتك الجامعية", "Your university card")} nav={false} back="/home" needs="profile" width="form">
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} data-testid="card" />
       {step === "start" && <div className="grid gap-4 pt-2">
         <div className="rounded-3xl bg-ink p-6 text-white">

@@ -56,10 +56,12 @@ Students lose time and miss classes because of transport. Others drive the same 
 
 1. **Welcome:** one line on what the app does, a "ابدأ" button and a "جرّب بجدول جاهز" button.
 2. **Profile:** first name, gender, area (dropdown), role ("معي سيارة" or "بدي توصيلة"), and the "نفس الجنس فقط" switch.
-3. **Schedule:** upload or take a photo. The AI reads it.
-4. **Confirm:** an editable table with arrival and leaving time for each day. Nothing continues until the user confirms.
-5. **Matches:** the top 5, each with first name, area, overall %, matching days, and the time gap for each day.
-6. **Request:** "اطلب تواصل" sends a request. Contact details appear only after the other side accepts. In the demo, seeded students accept after 2 seconds, labelled "محاكاة".
+3. **Schedule, without typing:** take a photo, choose a screenshot, or build it with taps (days, start time, length).
+4. **Confirm:** a list of courses and the resulting week, edited with taps. Nothing continues until the user confirms.
+5. **Matches:** the top 10, with day and area filters, each with first name, area, overall %, matching days, and the time gap for each day.
+6. **Request:** "اطلب تواصل" sends a request. Contact details appear only after the other side accepts. In the demo, seeded students accept after 2 seconds, labelled "محاكاة". The home button asks the best three at once.
+7. **Weekly plan:** the first accepted student covers a day, and the others are backups.
+8. **Trip simulation:** public meeting point, departure time with a traffic buffer, PIN check, "طمّن أهلك" message, 911 button, and a late-cancellation case that offers the backup.
 
 ## 7. Schedule reading (AI)
 
@@ -115,7 +117,7 @@ Seed 40 fictional students across the areas above: about 14 drivers and 26 rider
 
 ## 11. Rules
 
-- Do not build payments, student-to-student chat, live tracking or maps.
+- Do not build payments, student-to-student chat, live tracking or maps. The trip screen is a simulation and says so.
 - Keep API keys on the server, in secrets.
 - University email verification is not built yet. Show the badge as "نموذج" and do not claim that it verifies anyone.
 - Never show an address, university number or surname.

@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "@fontsource/almarai/400.css";
+@import "@fontsource/almarai/700.css";
+@import "@fontsource/almarai/800.css";
+
+@theme {
+  --font-sans: "Almarai", system-ui, sans-serif;
+  --color-ink: #12302b;
+  --color-road: #0f8a6c;
+  --color-road-dark: #0b6b54;
+  --color-road-soft: #e2f3ed;
+  --color-sun: #ffbe1a;
+  --color-sun-soft: #fff3d1;
+  --color-mint: #2fc39c;
+  --color-page: #f6f8f5;
+  --color-line: #dde4dd;
+  --color-muted: #52635e;
+  --color-stop: #b3341f;
+}
+
+html { background: var(--color-page); color: var(--color-ink); }
+body { font-family: var(--font-sans); line-height: 1.65; -webkit-tap-highlight-color: transparent; }
+button, a, label { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 2px; border-radius: 8px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.rise { animation: rise 0.28s ease-out both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

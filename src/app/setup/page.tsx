@@ -1,0 +1,48 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Btn, Chip, Screen } from "@/components/ui";
+import { AREAS, AREA_IDS } from "@/lib/areas";
+import { useStore, type Profile } from "@/lib/store";
+
+export default function Setup() {
+  const s = useStore();
+  const router = useRouter();
+  const [p, setP] = useState<Partial<Profile>>({ name: "", sameGenderOnly: false });
+  const [tried, setTried] = useState(false);
+  useEffect(() => { if (s.profile) setP(s.profile); }, [s.profile]);
+  const ok = !!(p.name?.trim() && p.gender && p.area && p.role);
+  const Miss = ({ when }: { when: boolean }) => tried && when ? <p role="alert" className="mt-1.5 text-sm font-bold text-stop">هاي لازم تعبيها</p> : null;
+
+  return (
+    <Screen title="خلينا نتعرف" nav={false} back={s.profile ? "/me" : "/"} needs="nothing">
+      <form className="grid gap-7 pt-2" onSubmit={(e) => {
+        e.preventDefault(); setTried(true);
+        if (!ok) return;
+        s.setProfile({ ...(p as Profile), name: p.name!.trim().split(/\s+/)[0] });
+        router.push(s.confirmed ? "/home" : "/schedule");
+      }}>
+        <label className="block"><b>اسمك الأول</b>
+          <input value={p.name} maxLength={20} autoComplete="given-name" onChange={(e) => setP({ ...p, name: e.target.value })} className="mt-2 h-13 w-full rounded-2xl border border-line bg-white px-4 text-lg" />
+          <Miss when={!p.name?.trim()} />
+        </label>
+        <fieldset><legend className="mb-2 font-bold">كيف بتروح؟</legend>
+          <div className="grid grid-cols-2 gap-2"><Chip on={p.role === "rider"} onClick={() => setP({ ...p, role: "rider" })} className="min-h-14">بدي توصيلة</Chip><Chip on={p.role === "driver"} onClick={() => setP({ ...p, role: "driver" })} className="min-h-14">معي سيارة</Chip></div>
+          <Miss when={!p.role} />
+        </fieldset>
+        <fieldset><legend className="mb-2 font-bold">وين ساكن؟ <span className="font-normal text-muted">(المنطقة بس، بدون عنوان)</span></legend>
+          <div className="grid grid-cols-2 gap-2">{AREA_IDS.map((a) => <Chip key={a} on={p.area === a} onClick={() => setP({ ...p, area: a })}>{AREAS[a].name}</Chip>)}</div>
+          <Miss when={!p.area} />
+        </fieldset>
+        <fieldset><legend className="mb-2 font-bold">أنا</legend>
+          <div className="grid grid-cols-2 gap-2"><Chip on={p.gender === "f"} onClick={() => setP({ ...p, gender: "f" })}>طالبة</Chip><Chip on={p.gender === "m"} onClick={() => setP({ ...p, gender: "m" })}>طالب</Chip></div>
+          <Miss when={!p.gender} />
+        </fieldset>
+        <label className="flex min-h-14 cursor-pointer items-center justify-between rounded-2xl border border-line bg-white px-4 font-bold">نفس الجنس فقط
+          <input type="checkbox" checked={!!p.sameGenderOnly} onChange={(e) => setP({ ...p, sameGenderOnly: e.target.checked })} className="size-6 accent-(--color-road)" />
+        </label>
+        <Btn type="submit">{s.confirmed ? "احفظ" : "التالي: جدولك"}</Btn>
+      </form>
+    </Screen>
+  );
+}

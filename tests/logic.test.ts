@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { areaScore, findMatches, gapScore, matchOne, type Query } from "@/lib/matching";
+import { DEMO_CLASSES, SEED } from "@/lib/seed";
+import { fmt, nextDay, weekFromClasses } from "@/lib/time";
+import { localReply, parseRequest, runFind } from "@/lib/localAgent";
+import type { Student } from "@/lib/types";
+
+const week = weekFromClasses(DEMO_CLASSES);
+const q = (o: Partial<Query> = {}): Query => ({ area: "shafa", role: "rider", gender: "m", sameGenderOnly: false, week, ...o });
+const s = (o: Partial<Student> = {}): Student => ({ id: "x", name: "س", gender: "m", area: "shafa", role: "driver", sameGenderOnly: false, week, isDemo: true, ...o });
+
+describe("schedule", () => {
+  it("uses the first start and the last end of each day", () => {
+    expect(week.sun).toEqual({ start: "08:30", end: "13:00" });
+    expect(week.mon).toEqual({ start: "09:30", end: "14:00" });
+  });
+  it("ignores broken times", () => {
+    expect(weekFromClasses([{ id: "1", name: "", days: ["sun"], start: "10:00", end: "09:00" }, { id: "2", name: "", days: ["mon"], start: "9", end: "10:00" }])).toEqual({});
+  });
+  it("shows 12-hour Arabic times", () => { expect(fmt("13:05")).toBe("1:05 م"); expect(fmt("00:30")).toBe("12:30 ص"); });
+  it("skips Friday and Saturday", () => { expect(nextDay(["sun"], new Date(2026, 11, 31))).toBe("sun"); });
+});
+
+describe("matching rules from the brief", () => {
+  it("scores gaps at the exact limits", () => { expect([30, 31, 60, 61, 90, 91].map(gapScore)).toEqual([1, 0.6, 0.6, 0.3, 0.3, 0]); });
+  it("scores areas both ways", () => { expect(areaScore("shafa", "shafa")).toBe(1); expect(areaScore("abunseir", "shafa")).toBe(0.6); expect(areaScore("shafa", "zarqa")).toBe(0); });
+  it("gives 100 to the same area and times", () => { expect(matchOne(q(), s())?.percent).toBe(100); });
+  it("gives 60 to a neighbouring area with the same times", () => { expect(matchOne(q(), s({ area: "abunseir" }))?.percent).toBe(60); });
+  it("counts a day the other student is away as 0", () => { expect(matchOne(q(), s({ week: { sun: week.sun, tue: week.tue, thu: week.thu, mon: week.mon } }))?.percent).toBe(80); });
+  it("never matches two drivers or two riders", () => { expect(matchOne(q(), s({ role: "rider" }))).toBeNull(); });
+  it("respects the same-gender choice of either side", () => {
+    expect(matchOne(q({ sameGenderOnly: true }), s({ gender: "f" }))).toBeNull();
+    expect(matchOne(q(), s({ gender: "f", sameGenderOnly: true }))).toBeNull();
+  });
+});
+
+describe("demo data", () => {
+  it("has 40 students, 14 of them drivers", () => { expect(SEED).toHaveLength(40); expect(SEED.filter((x) => x.role === "driver")).toHaveLength(14); });
+  for (const area of ["shafa", "jubeiha", "rashid"] as const) for (const role of ["rider", "driver"] as const) for (const gender of ["f", "m"] as const)
+    it(`gives 3 or more matches: ${area} ${role} ${gender}`, () => { expect(findMatches(q({ area, role, gender }), SEED).length).toBeGreaterThanOrEqual(3); });
+  for (const gender of ["f", "m"] as const)
+    it(`gives a same-gender match in Shafa Badran: ${gender}`, () => { expect(findMatches(q({ gender, sameGenderOnly: true }), SEED).length).toBeGreaterThanOrEqual(1); });
+});
+
+describe("assistant without AI", () => {
+  it("reads area, day and time in dialect", () => {
+    expect(parseRequest("بدي حدا من الجبيهة يوم الأحد الساعة 8")).toMatchObject({ area: "jubeiha", days: ["sun"], time: "08:00" });
+    expect(parseRequest("رجعة الثلاثاء الساعة ٢")).toMatchObject({ days: ["tue"], time: "14:00" });
+  });
+  it("does not see a day inside another word", () => { expect(parseRequest("بدي حدا معه سيارة").days).toEqual([]); });
+  it("answers only from the matching rules", () => {
+    const r = localReply("بدي حدا من الجبيهة يوم الأحد الساعة 8 واكتبلي رسالة", q(), "زيد");
+    expect(r.matches[0].percent).toBe(runFind(q(), { area: "jubeiha", days: ["sun"], time: "08:00" })[0].percent);
+    expect(r.draft?.text).toContain("زيد");
+    expect(r.matches.every((m) => m.student.area === "jubeiha" && m.percent <= 60)).toBe(true);
+  });
+  it("finds nobody in an area that is too far", () => {
+    expect(localReply("بدي حدا من الزرقاء", q(), "زيد").matches).toEqual([]);
+  });
+});

@@ -1,18 +1,17 @@
 "use client";
-import { QRCodeSVG } from "qrcode.react";
-import { useSyncExternalStore } from "react";
+import { tr } from "@/lib/lang";
+import { LangButton, useLang } from "@/components/Lang";
+import { DemoQr } from "@/components/DemoQr";
 import { LinkBtn } from "@/components/ui";
 
-const none = () => () => {};
 export default function Qr() {
-  const origin = useSyncExternalStore(none, () => location.origin, () => "");
-  // A phone cannot open "localhost", so the code appears only on a real address.
-  const local = /\/\/(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(origin);
+  useLang();
   return (
-    <main className="grid min-h-dvh place-items-center bg-ink p-6 text-white">
+    <main className="relative grid min-h-dvh place-items-center bg-ink p-6 text-white">
+      <LangButton className="absolute end-4 top-4 text-white hover:bg-white/10" />
       <div className="grid max-w-5xl justify-items-center gap-8 text-center lg:grid-cols-[auto_1fr] lg:items-center lg:gap-16 lg:text-start">
-        <div className="grid size-72 place-items-center rounded-3xl bg-white p-5 text-ink lg:size-96">{!origin ? null : local ? <p className="text-center font-bold">الرمز بيظهر لما ننشر الموقع على الإنترنت.</p> : <QRCodeSVG value={`${origin}/demo`} size={512} level="M" fgColor="#231942" className="size-full" title="رمز تجربة عطريقك" />}</div>
-        <div><img src="/brand/logo-full-dark.png" alt="عطريقك" className="mx-auto w-52 lg:mx-0" /><h1 className="mt-6 text-4xl font-extrabold leading-[1.35] lg:text-5xl lg:leading-[1.35]">جرّبها على تلفونك</h1><p className="mt-3 text-xl text-white/80">افتح الكاميرا وصوّر الرمز. بتفتح تجربة جاهزة، بدون تسجيل.</p><LinkBtn href="/demo" kind="sun" className="mt-6 lg:!w-auto">افتح التجربة هون</LinkBtn></div>
+        <DemoQr className="size-72 lg:size-96" />
+        <div><img src="/brand/logo-full-dark.png" alt={tr("عطريقك", "3aTareeqak")} className="mx-auto w-52 lg:mx-0" /><h1 className="mt-6 text-4xl font-extrabold leading-[1.35] lg:text-5xl lg:leading-[1.35]">{tr("جرّبها على تلفونك", "Try it on your phone")}</h1><p className="mt-3 text-xl text-white/80">{tr("افتح الكاميرا وصوّر الرمز. بتفتح تجربة جاهزة، بدون تسجيل.", "Open your camera and scan the code. It opens a ready-made demo, with no sign-up.")}</p><LinkBtn href="/demo" kind="sun" className="mt-6 lg:!w-auto">{tr("افتح التجربة هون", "Open the demo here")}</LinkBtn></div>
       </div>
     </main>
   );

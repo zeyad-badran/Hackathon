@@ -1,9 +1,12 @@
 "use client";
+import { tr } from "@/lib/lang";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Maximize2, Navigation } from "lucide-react";
 import type { GeoJSONSource, Map as MapT, Marker as MarkerT } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLang } from "@/components/Lang";
 import { box, track, turn } from "@/lib/geo";
+import { labelMap } from "@/lib/mapLabels";
 import { ROUTES, type LngLat } from "@/lib/routes";
 import type { AreaId } from "@/lib/types";
 
@@ -53,6 +56,8 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<MapT | null>(null);
   const meet = useRef<MarkerT | null>(null);
+  const campus = useRef<MarkerT | null>(null);
+  const { lang } = useLang();
   const [ready, setReady] = useState(false);
   const [noStreets, setNoStreets] = useState(false);
   const [wide, setWide] = useState(false);
@@ -88,6 +93,7 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
       // "style.load" does not wait for the street tiles, so the ride starts even offline.
       m.once("style.load", () => {
         if (dead || !m) return;
+        labelMap(m);
         const roads = m.getLayer("buildings") ? "buildings" : undefined;
         m.addSource("route", { type: "geojson", data: lineOf(path) });
         m.addSource("done", { type: "geojson", data: lineOf([path[0], path[0]]) });
@@ -97,8 +103,8 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
         m.addLayer({ id: "done", type: "line", source: "done", layout: round, paint: { "line-color": "#c6f135", "line-width": 9 } }, roads);
         m.addSource("car", { type: "geojson", data: car(path[0], t.heading(0), m.getZoom()) });
         m.addLayer({ id: "car", type: "fill-extrusion", source: "car", paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"], "fill-extrusion-height": ["get", "top"], "fill-extrusion-vertical-gradient": false } });
-        meet.current = new gl.Marker({ element: pin("نقطة اللقاء", "sun"), anchor: "bottom" }).setLngLat(t.point(MEET_AT)).addTo(m);
-        new gl.Marker({ element: pin("الجامعة", "white"), anchor: "bottom" }).setLngLat(path[path.length - 1]).addTo(m);
+        meet.current = new gl.Marker({ element: pin(tr("نقطة اللقاء", "Meeting point"), "sun"), anchor: "bottom" }).setLngLat(t.point(MEET_AT)).addTo(m);
+        campus.current = new gl.Marker({ element: pin(tr("الجامعة", "Campus"), "white"), anchor: "bottom" }).setLngLat(path[path.length - 1]).addTo(m);
         fit(m, 0);
         setReady(true);
       });
@@ -109,6 +115,13 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
   }, [area]);
 
   useEffect(() => { meet.current?.getElement().setAttribute("title", meetLabel); }, [meetLabel, ready]);
+  // A language switch changes the pins and does not restart the ride.
+  useEffect(() => {
+    const name = (m: MarkerT | null, text: string) => { const s = m?.getElement().querySelector("span"); if (s) s.textContent = text; };
+    name(meet.current, tr("نقطة اللقاء", "Meeting point"));
+    name(campus.current, tr("الجامعة", "Campus"));
+    if (ready && map.current) labelMap(map.current);
+  }, [lang, ready]);
 
   useEffect(() => {
     const m = map.current;
@@ -153,11 +166,11 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
 
   return (
     <div className="absolute inset-0 bg-ink">
-      <div ref={holder} dir="ltr" className="h-full w-full" role="img" aria-label={`خريطة الطريق للجامعة، حوالي ${km} كيلو`} />
-      {!ready && <p className="absolute inset-0 grid place-items-center text-white/75">عم نجهّز الخريطة...</p>}
-      {noStreets && <p className="absolute inset-x-4 bottom-9 rounded-xl bg-sun-soft px-3 py-2 text-center text-sm font-bold text-ink">الشوارع بدها إنترنت. الطريق والسيارة شغّالين.</p>}
+      <div ref={holder} dir="ltr" className="h-full w-full" role="img" aria-label={tr(`خريطة الطريق للجامعة، حوالي ${km} كيلو`, `Map of the road to the university, about ${km} km`)} />
+      {!ready && <p className="absolute inset-0 grid place-items-center text-white/75">{tr("عم نجهّز الخريطة...", "Preparing the map...")}</p>}
+      {noStreets && <p className="absolute inset-x-4 bottom-9 rounded-xl bg-sun-soft px-3 py-2 text-center text-sm font-bold text-ink">{tr("الشوارع بدها إنترنت. الطريق والسيارة شغّالين.", "Streets need internet. The road and the car still work.")}</p>}
       {ready && follow && (
-        <button onClick={() => setWide(!wide)} aria-label={wide ? "ارجع ورا السيارة" : "شوف كل الطريق"} className="absolute end-3 top-3 grid size-11 place-items-center rounded-full bg-white text-ink shadow-lg">
+        <button onClick={() => setWide(!wide)} aria-label={wide ? tr("ارجع ورا السيارة", "Go back behind the car") : tr("شوف كل الطريق", "See the whole road")} className="absolute end-3 top-3 grid size-11 place-items-center rounded-full bg-white text-ink shadow-lg">
           {wide ? <Navigation size={20} /> : <Maximize2 size={20} />}
         </button>
       )}

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/lang";
 import { Camera, Check, IdCard, LoaderCircle, Lock, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31,7 +32,7 @@ export default function Verify() {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
       setStep("camera");
     } catch (e) {
-      if ((e as Error).name === "NotAllowedError") setError("الكاميرا مسكّرة. اسمح للموقع يستخدمها من إعدادات المتصفح، وجرّب مرة ثانية.");
+      if ((e as Error).name === "NotAllowedError") setError(tr("الكاميرا مسكّرة. اسمح للموقع يستخدمها من إعدادات المتصفح، وجرّب مرة ثانية.", "The camera is blocked. Allow it for this site in your browser settings, then try again."));
       else file.current?.click();
     }
   }
@@ -42,7 +43,7 @@ export default function Verify() {
       setResult(checkCard(text, s.profile!.name));
       setStep("result");
     } catch {
-      setError("ما قدرنا نشغّل قارئ البطاقة. تأكد من الإنترنت وجرّب مرة ثانية.");
+      setError(tr("ما قدرنا نشغّل قارئ البطاقة. تأكد من الإنترنت وجرّب مرة ثانية.", "We couldn't start the card reader. Check your internet and try again."));
       setStep("start");
     }
   }
@@ -55,51 +56,51 @@ export default function Verify() {
   const finish = () => { s.setCard(result!.sample ? "sample" : "read"); router.push(s.confirmed ? "/home" : "/schedule"); };
 
   const rows: { ok: boolean; yes: string; no: string }[] = result ? [
-    { ok: result.university, yes: "بطاقة من جامعة العلوم التطبيقية", no: "ما لقينا اسم جامعة العلوم التطبيقية" },
-    { ok: result.name, yes: "الاسم مطابق لاسمك", no: `ما لقينا اسم "${s.profile?.name}" عالبطاقة` },
-    { ok: result.number, yes: "الرقم الجامعي موجود", no: "ما قدرنا نقرأ الرقم الجامعي" },
-    ...(result.expiry === "none" ? [] : [{ ok: result.expiry === "ok", yes: "البطاقة سارية", no: "البطاقة منتهية" }]),
+    { ok: result.university, yes: tr("بطاقة من جامعة العلوم التطبيقية", "Applied Science University card"), no: tr("ما لقينا اسم جامعة العلوم التطبيقية", "We didn't find the name Applied Science University") },
+    { ok: result.name, yes: tr("الاسم مطابق لاسمك", "The name matches yours"), no: tr(`ما لقينا اسم "${s.profile?.name}" عالبطاقة`, `We didn't find the name "${s.profile?.name}" on the card`) },
+    { ok: result.number, yes: tr("الرقم الجامعي موجود", "A university number is there"), no: tr("ما قدرنا نقرأ الرقم الجامعي", "We couldn't read a university number") },
+    ...(result.expiry === "none" ? [] : [{ ok: result.expiry === "ok", yes: tr("البطاقة سارية", "The card is valid"), no: tr("البطاقة منتهية", "The card has expired") }]),
   ] : [];
 
   return (
-    <Screen title="بطاقتك الجامعية" nav={false} back="/setup" needs="profile" width="form">
+    <Screen title={tr("بطاقتك الجامعية", "Your university card")} nav={false} back="/setup" needs="profile" width="form">
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} data-testid="card" />
       {step === "start" && <div className="grid gap-4 pt-2">
         <div className="rounded-3xl bg-ink p-6 text-white">
           <IdCard size={44} className="text-sun" />
-          <h2 className="mt-3 text-2xl font-extrabold leading-9">التطبيق للطلاب بس</h2>
-          <p className="mt-1 text-white/80">صوّر بطاقتك عشان الكل يعرف إنه اللي معه بالسيارة طالب من الجامعة.</p>
-          <Btn kind="sun" className="mt-5" onClick={open}><Camera size={20} />صوّر البطاقة</Btn>
+          <h2 className="mt-3 text-2xl font-extrabold leading-9">{tr("التطبيق للطلاب بس", "For students only")}</h2>
+          <p className="mt-1 text-white/80">{tr("صوّر بطاقتك عشان الكل يعرف إنه اللي معه بالسيارة طالب من الجامعة.", "Scan your card so everyone knows that the person in the car is a university student.")}</p>
+          <Btn kind="sun" className="mt-5" onClick={open}><Camera size={20} />{tr("صوّر البطاقة", "Scan the card")}</Btn>
         </div>
         {error && <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{error}</p>}
-        <Card className="flex gap-3"><Lock size={22} className="mt-1 shrink-0 text-road" /><div><b>صورتك ما بتطلع من جهازك</b><p className="text-sm text-muted">بنقرأ البطاقة هون، وبعدها بنمسح الصورة. ما بنحفظ رقمك الجامعي، وما حدا من الزملاء بشوفه.</p></div></Card>
-        <Btn kind="soft" onClick={() => check(() => sampleCard(s.profile!.name))}>جرّب ببطاقة نموذج</Btn>
+        <Card className="flex gap-3"><Lock size={22} className="mt-1 shrink-0 text-road" /><div><b>{tr("صورتك ما بتطلع من جهازك", "The photo never leaves your device")}</b><p className="text-sm text-muted">{tr("بنقرأ البطاقة هون، وبعدها بنمسح الصورة. ما بنحفظ رقمك الجامعي، وما حدا من الزملاء بشوفه.", "We read the card here, then delete the photo. We don't save your university number, and no other student sees it.")}</p></div></Card>
+        <Btn kind="soft" onClick={() => check(() => sampleCard(s.profile!.name))}>{tr("جرّب ببطاقة نموذج", "Try a sample card")}</Btn>
       </div>}
 
       {step === "camera" && <div className="grid gap-4 pt-2">
-        <p className="text-center font-bold">خلّي البطاقة تعبي الإطار، وبدون لمعة</p>
+        <p className="text-center font-bold">{tr("خلّي البطاقة تعبي الإطار، وبدون لمعة", "Fill the frame with the card and avoid glare")}</p>
         <div className="overflow-hidden rounded-3xl border-4 border-sun bg-ink"><video ref={video} autoPlay playsInline muted className="aspect-[1.586] w-full object-cover" /></div>
-        <Btn onClick={snap}><Camera size={20} />صوّر</Btn>
-        <Btn kind="soft" onClick={() => { stop(); setStep("start"); }}>إلغاء</Btn>
+        <Btn onClick={snap}><Camera size={20} />{tr("صوّر", "Take photo")}</Btn>
+        <Btn kind="soft" onClick={() => { stop(); setStep("start"); }}>{tr("إلغاء", "Cancel")}</Btn>
       </div>}
 
       {step === "reading" && <div role="status" className="grid place-items-center gap-4 py-24 text-center">
-        <LoaderCircle size={44} className="animate-spin text-road" /><b className="text-lg">عم نقرأ البطاقة على جهازك...</b>
+        <LoaderCircle size={44} className="animate-spin text-road" /><b className="text-lg">{tr("عم نقرأ البطاقة على جهازك...", "Reading the card on your device...")}</b>
         <div className="h-2 w-56 overflow-hidden rounded-full bg-road-soft"><div className="h-full bg-road transition-all" style={{ width: `${Math.max(6, share * 100)}%` }} /></div>
-        <p className="text-sm text-muted">أول مرة بتاخد وقت أطول شوي.</p>
+        <p className="text-sm text-muted">{tr("أول مرة بتاخد وقت أطول شوي.", "The first time takes a little longer.")}</p>
       </div>}
 
       {step === "result" && result && <div className="grid gap-4 pt-2">
         {result.readable ? <Card>
-          <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{ok ? "تمام، البطاقة مقبولة" : "البطاقة لسا مش مقبولة"}</h2>{result.sample && <DemoTag text="نموذج" />}</div>
+          <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold">{ok ? tr("تمام، البطاقة مقبولة", "The card is accepted") : tr("البطاقة لسا مش مقبولة", "The card is not accepted yet")}</h2>{result.sample && <DemoTag text={tr("نموذج", "Sample")} />}</div>
           <ul className="mt-2">{rows.map((r) => <li key={r.yes} className="flex items-center gap-3 border-t border-line py-3 first:border-0"><span className={`grid size-8 shrink-0 place-items-center rounded-full ${r.ok ? "bg-road text-white" : "border-2 border-stop text-stop"}`}>{r.ok ? <Check size={18} /> : <X size={18} />}</span><span className={r.ok ? "" : "font-bold"}>{r.ok ? r.yes : r.no}</span></li>)}</ul>
-        </Card> : <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">الصورة مش واضحة. قرّب عالبطاقة بضو منيح، وبدون لمعة.</p>}
-        {ok ? <Btn onClick={finish}>{s.confirmed ? "تمام" : "التالي: جدولك"}</Btn> : <>
-          <Btn onClick={open}><Camera size={20} />صوّر مرة ثانية</Btn>
-          {result.readable && !result.name && <Btn kind="soft" onClick={() => router.push("/setup")}>عدّل اسمي</Btn>}
+        </Card> : <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{tr("الصورة مش واضحة. قرّب عالبطاقة بضو منيح، وبدون لمعة.", "The photo is not clear. Move closer, use good light and avoid glare.")}</p>}
+        {ok ? <Btn onClick={finish}>{s.confirmed ? tr("تمام", "Done") : tr("التالي: جدولك", "Next: your schedule")}</Btn> : <>
+          <Btn onClick={open}><Camera size={20} />{tr("صوّر مرة ثانية", "Take another photo")}</Btn>
+          {result.readable && !result.name && <Btn kind="soft" onClick={() => router.push("/setup")}>{tr("عدّل اسمي", "Edit my name")}</Btn>}
           {error && <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{error}</p>}
         </>}
-        <p className="text-center text-sm text-muted">الصورة انمسحت من ذاكرة التطبيق. هاد فحص أولي، والتأكيد مع الجامعة لسا مش مبني.</p>
+        <p className="text-center text-sm text-muted">{tr("الصورة انمسحت من ذاكرة التطبيق. هاد فحص أولي، والتأكيد مع الجامعة لسا مش مبني.", "The photo was deleted from the app's memory. This is a first check. Confirming with the university is not built yet.")}</p>
       </div>}
     </Screen>
   );

@@ -15,13 +15,13 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 - Files are in `public/brand/`. Use `logo-mark.svg` in the header and `app-icon.svg` for the app icon. Do not redraw the logo.
 - Colors: ink `#231942`, violet `#6A3FD1`, lime `#C6F135`, light violet for dark backgrounds `#A98BFF`, page background `#F8F6FB`. They are set in `src/app/globals.css`.
 - Lime is an accent. Never put white text on it, and never use it for text on white.
-- Font: Almarai. Right to left everywhere.
+- Font: Almarai. Right to left in Arabic, left to right in English. Check both.
 
 ## How to work
 
 - Build one step of the brief's build order at a time. After each step, run the tests and the build, say how to see the result, then stop and wait for approval.
 - Keep the demo path working at all times. Commit after each approved step.
-- Interface text is simple Jordanian Arabic. Code and comments are English.
+- Interface text is simple Jordanian Arabic by default, with an English version (button in the header). Write both with `tr(ar, en)` from `src/lib/lang.ts`, called while rendering and never at the top of a file. A component that does not use the store must call `useLang()`. Code and comments are English.
 - Matching is plain code and never uses the AI.
 - Before using the Gemini API, check the current official docs for the SDK and a model with a free tier that accepts images. Keep the model name in `GEMINI_MODEL`.
 

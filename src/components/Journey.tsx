@@ -1,3 +1,4 @@
+import { useLang } from "@/components/Lang";
 import type { Role } from "@/lib/types";
 
 const PIN = "M0 0C-8.7-17.4-29-35.7-29-56A29 29 0 1 1 29-56C29-35.7 8.7-17.4 0 0Z";
@@ -33,12 +34,14 @@ export function Traveller({ role, cap, turn = 0 }: { role?: Role; cap?: boolean;
 
 /** The road to the campus. It is also the progress bar: each answer moves the student closer. */
 export function Journey({ step, steps, name, role, area }: { step: number; steps: number; name?: string; role?: Role; area?: string }) {
+  // The road runs in the reading direction, so English shows its mirror image.
+  const { lang } = useLang();
   const t = step / steps;
   const x = 335 - t * 235;
   const move = "transform 0.9s cubic-bezier(.5,0,.2,1)";
   return (
     <div className="relative overflow-hidden" aria-hidden>
-      <svg viewBox="0 0 400 190" className="block w-full">
+      <svg viewBox="0 0 400 190" className="block w-full ltr:-scale-x-100">
         <circle cx="305" cy="0" r="24" fill="var(--color-sun)" style={{ transform: `translateY(${120 - t * 75}px)`, transition: move }} />
         <path d="M-60 165V120Q0 70 80 108T230 96T380 88T520 120V165Z" fill="#342660" style={{ transform: `translateX(${t * 22}px)`, transition: move }} />
         <path d="M-90 165V140Q-20 104 70 138T250 126T420 132T540 140V165Z" fill="#45337d" style={{ transform: `translateX(${t * 48}px)`, transition: move }} />
@@ -52,8 +55,8 @@ export function Journey({ step, steps, name, role, area }: { step: number; steps
         <path d="M400 177H0" stroke="#6b5aa3" strokeWidth="3" strokeDasharray="16 14" style={{ strokeDashoffset: t * -300, transition: "stroke-dashoffset 0.9s cubic-bezier(.5,0,.2,1)" }} />
         <g style={{ transform: `translate(${x}px, 170px)`, transition: move }}><g key={role} className="land"><Traveller role={role} turn={t * -1400} /></g></g>
       </svg>
-      {name && <span className="pop absolute top-[34%] max-w-28 -translate-x-1/2 truncate rounded-xl bg-white px-3 py-0.5 text-sm font-bold text-ink" style={{ left: `${x / 4}%`, transition: "left 0.9s cubic-bezier(.5,0,.2,1)" }}>{name}</span>}
-      {area && step > 2 && <span className="rise absolute bottom-[14%] right-[3%] grid justify-items-center"><b className="rounded-lg bg-road px-2 py-0.5 text-xs text-white">{area}</b><i className="h-6 w-1 bg-white" /></span>}
+      {name && <span className="pop absolute top-[34%] max-w-28 -translate-x-1/2 truncate rounded-xl bg-white px-3 py-0.5 text-sm font-bold text-ink" style={{ left: `${lang === "en" ? 100 - x / 4 : x / 4}%`, transition: "left 0.9s cubic-bezier(.5,0,.2,1)" }}>{name}</span>}
+      {area && step > 2 && <span className="rise absolute bottom-[14%] start-[3%] grid justify-items-center"><b className="rounded-lg bg-road px-2 py-0.5 text-xs text-white">{area}</b><i className="h-6 w-1 bg-white" /></span>}
     </div>
   );
 }

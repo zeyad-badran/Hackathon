@@ -1,0 +1,63 @@
+<!doctype html><canvas id=c width=2688 height=1500></canvas><script type="module">
+import * as T from '/three/build/three.module.js';
+const cfg=await(await fetch('/scripts/hero-map/roads.json')).json();const [VW,VH]=cfg.view,W=2688,H=1500,S=W/VW;
+let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const rr=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rr.setSize(W,H,false);rr.shadowMap.enabled=true;rr.shadowMap.type=T.PCFSoftShadowMap;rr.toneMapping=T.ACESFilmicToneMapping;rr.toneMappingExposure=1.15;
+const sc=new T.Scene();sc.background=new T.Color('#100a20');
+const cam=new T.PerspectiveCamera(32,VW/VH,1,900);cam.position.set(0,150,125);cam.lookAt(0,0,4);cam.updateMatrixWorld();
+const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0);
+const un=(x,y)=>{ray.setFromCamera(new T.Vector2(x/VW*2-1,1-y/VH*2),cam);return ray.ray.intersectPlane(pl,new T.Vector3())};
+const curve=a=>new T.CatmullRomCurve3(a.map(([x,y])=>new T.Vector3(x,y,0)),false,'centripetal');
+const paths=Object.values(cfg.roads).map(curve),lanes=cfg.lanes.map(curve);
+const pts=[];paths.forEach(p=>p.getSpacedPoints(110).forEach(q=>{const w=un(q.x,q.y);pts.push([w.x,w.z,1])}));lanes.forEach(p=>p.getSpacedPoints(30).forEach(q=>{const w=un(q.x,q.y);pts.push([w.x,w.z,.45])}));
+const marks=Object.fromEntries(Object.entries(cfg.marks).map(([k,[x,y]])=>[k,un(x,y)]));
+const near=(x,z)=>{let d=1e9;for(const p of pts){const e=Math.hypot(x-p[0],z-p[1])/(p[2]<1?.55:1);if(e<d)d=e}return d};
+const sm=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
+const hills=[];for(let i=0;i<34;i++)hills.push([(R()-.5)*230,(R()-.5)*190-10,8+R()*16,4+R()*10,R()*3]);
+const markD=(x,z)=>Math.min(...Object.values(marks).map(m=>Math.hypot(x-m.x,z-m.z)));
+const lot=(x,z)=>Math.hypot((x-marks.campus.x)/1.5,z-marks.campus.z);
+const raw=(x,z)=>{let h=0;for(const [a,b,r,t,k] of hills){const u=x-a,v=z-b,q=Math.atan2(v,u);h=Math.max(h,t*Math.exp(-(u*u+v*v)/(r*r)*(1+.28*Math.sin(3*q+k))))}return h};
+const hgt=(x,z)=>{const m=sm(2,9,near(x,z))*sm(6,13,markD(x,z))*sm(8,14,lot(x,z));const h=raw(x,z)*m,st=1.15,f=h/st,i=Math.floor(f);return (i+sm(.62,1,f-i))*st};
+const g=new T.PlaneGeometry(300,250,420,350);g.rotateX(-Math.PI/2);const ps=g.attributes.position;for(let i=0;i<ps.count;i++)ps.setY(i,hgt(ps.getX(i),ps.getZ(i)));g.computeVertexNormals();
+const gm=new T.Mesh(g,new T.MeshStandardMaterial({color:'#463c5c',roughness:.95}));gm.receiveShadow=gm.castShadow=true;sc.add(gm);
+sc.add(new T.HemisphereLight('#9d92c0','#171022',1.25));const sun=new T.DirectionalLight('#c6bfe2',1.75);sun.position.set(-90,90,-50);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-150,right:150,top:130,bottom:-130,far:400});sun.shadow.bias=-.0006;sun.shadow.normalBias=.08;sc.add(sun);
+const bx=new T.BoxGeometry(1,1,1);bx.translate(0,.5,0);const N=12500,im=new T.InstancedMesh(bx,new T.MeshStandardMaterial({roughness:.9}),N);im.castShadow=im.receiveShadow=true;
+const o=new T.Object3D(),col=new T.Color();let n=0,tries=0;const grid=new Map();
+while(n<N&&tries++<90000){const x=(R()-.5)*280,z=(R()-.5)*215-16,d=near(x,z);if(d<2.3||markD(x,z)<8.5||lot(x,z)<9.5)continue;
+ const dens=Math.sin(x*.07+1)*Math.cos(z*.08)+.55+R()*.7;if(dens<.62)continue;const k=Math.floor(x/1.5)+','+Math.floor(z/1.5);if(grid.has(k))continue;grid.set(k,1);
+ const h=hgt(x,z),e=.7,gx=hgt(x+e,z)-hgt(x-e,z),gz=hgt(x,z+e)-hgt(x,z-e);if(Math.hypot(gx,gz)>1.5)continue;
+ const hx=raw(x+1,z)-raw(x-1,z),hz=raw(x,z+1)-raw(x,z-1);o.position.set(x,h-.2,z);o.rotation.y=Math.hypot(hx,hz)>.05?Math.atan2(hx,hz):.35;o.scale.set(.8+R()*.75,.7+R()*1.35,.75+R()*.6);o.updateMatrix();im.setMatrixAt(n,o.matrix);
+ const w=Math.exp(-Math.max(0,d-2)/2.6),wm=Math.exp(-Math.max(0,markD(x,z)-8)/5);{const v=R()*.035;col.setRGB(.115+v+wm*.16+w*.07,.095+v+w*.05+wm*.06,.15+v+w*.13)};im.setColorAt(n,col);n++}
+im.count=n;sc.add(im);
+// landmarks
+const warm=new T.MeshStandardMaterial({color:'#c98d4e',emissive:'#7a3c0c',emissiveIntensity:.32,roughness:.85}),stone=new T.MeshStandardMaterial({color:'#8d6440',emissive:'#4a2408',emissiveIntensity:.3,roughness:1}),gold=new T.MeshStandardMaterial({color:'#e2b04a',emissive:'#a86a10',emissiveIntensity:.45,roughness:.5});
+const grp=(m,s,r)=>{const q=new T.Group();q.position.copy(m);q.scale.setScalar(s);q.rotation.y=r;sc.add(q);return q};
+const add=(q,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;q.add(m);return m};
+const B=(a,b,c)=>new T.BoxGeometry(a,b,c),C=(a,b,h,s=20)=>new T.CylinderGeometry(a,b,h,s);
+const lamp=(q,x,y,z,i,c='#ff9a3c',d=26)=>{const l=new T.PointLight(c,i,d,1.6);l.position.set(x,y,z);q.add(l)};
+{const q=grp(marks.temple,1.05,-.45);add(q,B(11,1,8),stone,0,.5,0);add(q,B(9.5,.8,6.5),stone,0,1.3,0);const cl=(x,z,h)=>{add(q,C(.42,.5,h),warm,x,1.7+h/2,z);add(q,B(1.15,.4,1.15),warm,x,1.7+h+.2,z);add(q,B(1.2,.35,1.2),warm,x,1.85,z)};cl(-3.6,-2,7.5);cl(-1.6,-2,7.5);add(q,B(3.6,.9,1.25),warm,-2.6,10.05,-2);cl(.6,-2,4.2);cl(2.6,-2,5.6);cl(-3.6,1.2,2.6);cl(3.6,1.4,1.7);
+ for(let i=0;i<26;i++)add(q,B(.4+R(),.4+R()*.7,.4+R()),stone,(R()-.5)*13,.4+R(),(R()-.5)*10,0,R()*3,0);lamp(q,-1,3,2.5,170);lamp(q,3,3,1,90)}
+{const q=grp(marks.theatre,1,-.55);for(let i=0;i<9;i++){const r=2.6+i*.62,s=new T.Shape();s.absarc(0,0,r+.62,Math.PI*.02,Math.PI*.98);s.absarc(0,0,r,Math.PI*.98,Math.PI*.02,true);add(q,new T.ExtrudeGeometry(s,{depth:.5+i*.52,bevelEnabled:false,curveSegments:48}),i%4===3?stone:warm,0,0,0,-Math.PI/2)}
+ add(q,C(2.6,2.6,.3,48),warm,0,.15,0);add(q,B(8.6,2.4,.7),stone,0,1.2,3);for(let i=-3;i<=3;i++)add(q,C(.17,.2,2.2),warm,i*1.2,1.4,2.2);lamp(q,0,3.4,.4,170);lamp(q,0,8,-5,60)}
+{const q=grp(marks.mosque,1.05,.5);add(q,B(13,.6,11),stone,0,.3,0);add(q,B(8,3.2,7),warm,0,2.1,0);const dome=(x,z,r,y)=>{add(q,C(r,r,.7),warm,x,y,z);add(q,new T.SphereGeometry(r,28,16,0,7,0,Math.PI/2),gold,x,y+.35,z);add(q,C(.05,.09,1.1),gold,x,y+r+.7,z)};dome(0,0,2.5,4);[[-3,-2.5],[3,-2.5],[-3,2.5],[3,2.5]].forEach(([x,z])=>dome(x,z,.95,3.9));
+ [[-5.6,-4.6],[5.6,-4.6],[5.6,4.6],[-5.6,4.6]].forEach(([x,z])=>{add(q,C(.42,.55,8,14),warm,x,4.3,z);add(q,C(.75,.6,.4,14),warm,x,7,z);add(q,C(.3,.34,1.6,14),warm,x,9,z);add(q,new T.ConeGeometry(.45,1.8,14),gold,x,10.6,z)});for(let i=-2;i<=2;i++)add(q,B(.7,1.7,.12),gold,i*1.4,1.9,3.55);
+ lamp(q,0,3,6,150);lamp(q,-6,3,0,110);lamp(q,3,9,3,70)}
+{const q=grp(marks.campus,.96,.06),wall=new T.MeshStandardMaterial({color:'#e9e2f6',emissive:'#6b5aa0',emissiveIntensity:.28,roughness:.8}),win=new T.MeshStandardMaterial({color:'#fff6c9',emissive:'#ffe27a',emissiveIntensity:1.1}),lime=new T.MeshStandardMaterial({color:'#c6f135',emissive:'#9fd000',emissiveIntensity:.8,side:T.DoubleSide}),base=new T.MeshStandardMaterial({color:'#7e70a8',roughness:1});
+ add(q,B(24,.5,14),base,0,.25,0);add(q,B(8,6.6,5),wall,0,3.8,-1.5);add(q,B(8.6,.5,5.6),base,0,7.2,-1.5);for(const k of[-1,1]){add(q,B(7,4.4,4.2),wall,k*7.4,2.7,-1.5);add(q,B(7.4,.4,4.6),base,k*7.4,5,-1.5);add(q,B(3.4,3.4,6.4),wall,k*9.4,2.2,2.6);add(q,B(3.8,.35,6.8),base,k*9.4,4,2.6);
+  for(let i=0;i<5;i++)for(let j=0;j<2;j++)add(q,B(.75,.95,.1),win,k*(5+i*1.15),1.7+j*1.7,.66);for(let i=0;i<2;i++)add(q,B(.8,1.1,.1),win,k*(8.7+i*1.4),2.3,5.86)}
+ for(let i=0;i<5;i++)add(q,C(.2,.22,4.4,12),wall,-3+i*1.5,2.7,1.9);add(q,B(7.8,.5,2),wall,0,5.1,1.6);add(q,B(5.4,3.2,.1),win,0,2.1,1.05);for(let i=0;i<3;i++)add(q,B(8-i*.7,.22,1.4-i*.35),wall,0,.6+i*.2,3.4-i*.2);
+ add(q,C(.09,.11,6,8),wall,0,10.4,-1.5);const f=new T.PlaneGeometry(3.4,1.9,12,2);for(let i=0;i<f.attributes.position.count;i++)f.attributes.position.setZ(i,Math.sin(f.attributes.position.getX(i)*2)*.22);add(q,f,lime,1.75,12.3,-1.5);
+ for(let i=0;i<14;i++)add(q,new T.ConeGeometry(.5,1.8,8),new T.MeshStandardMaterial({color:'#3f6b3a'}),(i%2?1:-1)*(3.8+(i>>1)*.62),1.4,5.4);lamp(q,0,4,6,130,'#ffe9a8');lamp(q,-9,5,8,80,'#d9c4ff');lamp(q,9,5,8,80,'#d9c4ff')}
+rr.render(sc,cam);
+const x=document.getElementById('c').getContext('2d');x.drawImage(rr.domElement,0,0);x.scale(S,S);x.lineCap=x.lineJoin='round';
+const draw=(cv,w,st,bl=0,off=0,a=1)=>{const q=cv.getSpacedPoints(260);x.save();x.globalAlpha=a;x.strokeStyle=st;x.lineWidth=w;if(bl)x.filter=`blur(${bl}px)`;x.beginPath();q.forEach((p,i)=>{const t=cv.getTangentAt(i/260),k=.72+.5*p.y/VH;const X=p.x-t.y*off*k,Y=p.y+t.x*off*k*.85;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();x.restore()};
+const ring=([cx,cy,r],w,st,bl=0,k=1,a=1,fill)=>{x.save();x.globalAlpha=a;if(bl)x.filter=`blur(${bl}px)`;x.strokeStyle=st;x.lineWidth=w;x.beginPath();x.ellipse(cx,cy,r*k,r*k*.66,0,0,7);if(fill){x.fillStyle=fill;x.fill()}x.stroke();x.restore()};
+const L='#c6f135',V='#a98bff',names=Object.keys(cfg.roads);const tone={you:[L,L],mate:[V,V],both:[L,V]};
+x.globalCompositeOperation='screen';paths.forEach((p,k)=>{const t=tone[names[k]];if(!t){draw(p,34,'#4b2a9c',22,0,.5);return}draw(p,48,t[0]===L?'#6d8f00':'#5b2fd0',26,t[0]===t[1]?0:-7,.62);draw(p,20,t[0],10,t[0]===t[1]?0:-5,.42);if(t[0]!==t[1]){draw(p,48,'#5b2fd0',26,7,.62);draw(p,20,V,10,5,.42)}});
+x.globalCompositeOperation='source-over';lanes.forEach(p=>{draw(p,3.4,'#1d1435');draw(p,1.2,'#8a74cf',0,0,.75)});
+paths.forEach((p,k)=>draw(p,tone[names[k]]?14:9,'#1b1236'));
+paths.forEach((p,k)=>{const t=tone[names[k]];if(!t){for(const f of[-3.9,3.9])draw(p,1.3,'#7d66c9',0,f,.9);return}const w=6.2;draw(p,2.6,t[0],0,-w);draw(p,2.6,t[1],0,w);draw(p,1,'#fff',0,0,.35)});
+cfg.rounds.forEach((r,k)=>{const c=k===0?[V,V]:k===1?[L,L]:[L,V];ring(r,20,c[1],14,1,.35);ring(r,8.5,'#1b1236',0,1,1,'#1b1236');ring(r,2.4,c[0],0,1.17);ring(r,2.4,c[1],0,.76,1,'#33236a')});
+window.paths=Object.fromEntries(paths.map((p,k)=>[names[k],{len:Math.round(p.getLength()),pts:p.getSpacedPoints(16).map(q=>[+q.x.toFixed(1),+q.y.toFixed(1)])}]));
+window.done=n;
+</script>

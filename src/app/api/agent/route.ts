@@ -2,6 +2,7 @@ import type { Content } from "@google/genai";
 import { z } from "zod";
 import { limited, withAI } from "@/lib/ai";
 import { AREAS, AREA_IDS } from "@/lib/areas";
+import { tr, withLang } from "@/lib/lang";
 import { draftText, localReply, runFind, type AgentReply } from "@/lib/localAgent";
 import type { Query } from "@/lib/matching";
 import { SEED } from "@/lib/seed";
@@ -16,6 +17,7 @@ const Body = z.object({
   history: z.array(z.object({ from: z.enum(["me", "bot"]), text: z.string().max(1000) })).max(12),
   message: z.string().trim().min(1).max(500),
   name: z.string().max(30),
+  lang: z.enum(["ar", "en"]).default("ar"),
   query: z.object({
     area: Area, role: z.enum(["driver", "rider"]), gender: z.enum(["f", "m"]), sameGenderOnly: z.boolean(),
     flex: z.union([z.literal(15), z.literal(30), z.literal(60)]).optional(), blocked: z.array(z.string().max(20)).max(100).optional(),
@@ -40,8 +42,8 @@ const TOOLS = [{
   ],
 }];
 
-const SYSTEM = `You are "المساعد" inside عطريقك, an app that matches Applied Science University students who share an area and class times so they can travel together.
-Answer in simple Jordanian Arabic, in 1 to 3 short sentences, without markdown.
+const system = () => `You are "المساعد" inside عطريقك, an app that matches Applied Science University students who share an area and class times so they can travel together.
+Answer in ${tr("simple Jordanian Arabic", "simple English")}, in 1 to 3 short sentences, without markdown.
 - Names, percentages and times come only from tool results. Never invent them.
 - You cannot send requests. After drafting, tell the student to press the send button.
 - If one detail you need is missing, ask one short question.
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
   if (limited(req)) return Response.json({ error: "busy" }, { status: 429 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
-  const { history, message, name } = parsed.data;
+  const { history, message, name, lang } = parsed.data;
   const query = parsed.data.query as Query;
 
   try {
@@ -85,7 +87,7 @@ export async function POST(req: Request) {
         { role: "user", parts: [{ text: message }] },
       ];
       for (let step = 0; step < 4; step++) {
-        const r = await ask(contents, { systemInstruction: SYSTEM, tools: TOOLS, temperature: 0.2 });
+        const r = await ask(contents, { systemInstruction: withLang(lang, system), tools: TOOLS, temperature: 0.2 });
         const calls = r.functionCalls ?? [];
         if (!calls.length) {
           const text = r.text?.trim();
@@ -94,12 +96,12 @@ export async function POST(req: Request) {
         }
         // The model's own turn goes back unchanged, as the Gemini docs ask.
         contents.push(r.candidates![0].content!);
-        contents.push({ role: "user", parts: calls.map((c) => ({ functionResponse: { id: c.id, name: c.name, response: run(c.name ?? "", c.args) } })) });
+        contents.push({ role: "user", parts: calls.map((c) => ({ functionResponse: { id: c.id, name: c.name, response: withLang(lang, () => run(c.name ?? "", c.args)) } })) });
       }
       throw new Error("too many steps");
     });
-    return Response.json(reply);
+    return withLang(lang, () => Response.json(reply));
   } catch {
-    return Response.json(localReply(message, query, name));
+    return withLang(lang, () => Response.json(localReply(message, query, name)));
   }
 }

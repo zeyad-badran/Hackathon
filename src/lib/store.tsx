@@ -1,9 +1,10 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useLang, useLangNow } from "@/components/Lang";
 import { MEETING_POINTS } from "./areas";
 import type { ChatMsg } from "./chat";
 import { findMatches, type Query } from "./matching";
-import { DEMO_CLASSES, SEED } from "./seed";
+import { DEMO_CLASSES, demoName, isDemoName, SEED } from "./seed";
 import { weekFromClasses } from "./time";
 import type { AreaId, ClassItem, Day, Gender, Match, Role, Week } from "./types";
 
@@ -39,6 +40,9 @@ const KEY = "3atareeqak-v1";
 /** Demo students answer after two seconds. */
 const ANSWER_MS = 2000;
 
+/** The demo student has a name in both languages. */
+const shown = (p: Profile | null, card: CardKind | null) => (p && card === "sample" && isDemoName(p.name) ? { ...p, name: demoName() } : p);
+
 const without = (chats: Data["chats"], id: string) => Object.fromEntries(Object.entries(chats).filter(([k]) => k !== id));
 
 type Store = Data & {
@@ -67,6 +71,8 @@ type Store = Data & {
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  // Every screen reads the store, so all of them draw again after a language switch.
+  const lang = useLangNow();
   const [data, setData] = useState<Data>(EMPTY);
   const [ready, setReady] = useState(false);
   const [queue, setQueue] = useState<Ask[]>([]);
@@ -96,7 +102,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [data.trips]);
 
   const week = useMemo(() => weekFromClasses(data.classes), [data.classes]);
-  const query = useMemo<Query | null>(() => (data.profile ? { ...data.profile, week, flex: data.flex, blocked: data.blocked } : null), [data.profile, week, data.flex, data.blocked]);
+  const profile = useMemo(() => shown(data.profile, data.card), [data.profile, data.card, lang]);
+  const query = useMemo<Query | null>(() => (profile ? { ...profile, week, flex: data.flex, blocked: data.blocked } : null), [profile, week, data.flex, data.blocked]);
   const matches = useMemo(() => (query ? findMatches(query, SEED) : []), [query]);
 
   const send = useCallback((studentId: string, days: Day[]) => setData((d) => d.trips.some((t) => t.studentId === studentId) ? d : {
@@ -110,7 +117,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const ask = (studentId: string, days: Day[]) => (data.pledge ? send(studentId, days) : setQueue((q) => [...q, { studentId, days }]));
 
   const value: Store = {
-    ...data, ready, week, query, matches, ask, queue,
+    ...data, profile, ready, week, query, matches, ask, queue,
     promise: (minutes) => {
       if (minutes !== null) { setData((d) => ({ ...d, pledge: { minutes } })); queue.forEach((q) => send(q.studentId, q.days)); }
       setQueue([]);
@@ -123,21 +130,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // A new name needs a new card check.
     // Changing the profile or the schedule changes the matches, so old trips no longer fit.
     setProfile: (profile) => setData((d) => {
-      const same = !!d.profile && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 });
-      return { ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: same ? d.trips : [], chats: same ? d.chats : {} };
+      const was = shown(d.profile, d.card);
+      const same = !!was && JSON.stringify({ ...was, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 });
+      return { ...d, profile, card: was?.name === profile.name ? d.card : null, trips: same ? d.trips : [], chats: same ? d.chats : {} };
     }),
     setCard: (card) => setData((d) => ({ ...d, card })),
     setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [], chats: {} })),
     confirm: () => setData((d) => ({ ...d, confirmed: true })),
     updateTrip: (id, patch) => setData((d) => ({ ...d, trips: d.trips.map((t) => (t.studentId === id ? { ...t, ...patch } : t)) })),
     removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id), chats: without(d.chats, id) })),
-    tryDemo: () => setData({ ...EMPTY, profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false, wait: 20 }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
+    tryDemo: () => setData({ ...EMPTY, profile: { name: demoName(), gender: "m", area: "shafa", role: "rider", sameGenderOnly: false, wait: 20 }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
     reset: () => setData(EMPTY),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useStore() {
+  useLang();
   const s = useContext(Ctx);
   if (!s) throw new Error("StoreProvider is missing");
   return s;

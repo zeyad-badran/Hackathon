@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/lang";
 import { Download } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -32,6 +33,6 @@ const read = (): State => {
 export function InstallApp({ className = "" }: { className?: string }) {
   const state = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, read, () => "none" as State);
   if (state === "none") return null;
-  if (state === "ios") return <p className={`rounded-2xl px-4 py-3 text-sm ${className}`}><b>نزّله على الآيفون:</b> افتح الموقع بـ Safari، اكبس زر المشاركة، واختار &quot;إضافة إلى الشاشة الرئيسية&quot;.</p>;
-  return <button type="button" onClick={async () => { const e = saved; saved = null; await e?.prompt(); tell(); }} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold ${className}`}><Download size={19} />نزّل التطبيق</button>;
+  if (state === "ios") return <p className={`rounded-2xl px-4 py-3 text-sm ${className}`}><b>{tr("نزّله على الآيفون:", "Install on iPhone:")}</b>{tr(" افتح الموقع بـ Safari، اكبس زر المشاركة، واختار \"إضافة إلى الشاشة الرئيسية\".", " Open the site in Safari, press the Share button and choose \"Add to Home Screen\".")}</p>;
+  return <button type="button" onClick={async () => { const e = saved; saved = null; await e?.prompt(); tell(); }} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold ${className}`}><Download size={19} />{tr("نزّل التطبيق", "Install the app")}</button>;
 }

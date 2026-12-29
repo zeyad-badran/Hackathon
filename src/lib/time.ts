@@ -1,8 +1,15 @@
+import { lang, tr } from "./lang";
 import { DAYS, type ClassItem, type Day, type Week } from "./types";
 
 export const DAY_NAMES: Record<Day, string> = {
-  sun: "الأحد", mon: "الاثنين", tue: "الثلاثاء", wed: "الأربعاء", thu: "الخميس",
+  get sun() { return tr("الأحد", "Sunday"); },
+  get mon() { return tr("الاثنين", "Monday"); },
+  get tue() { return tr("الثلاثاء", "Tuesday"); },
+  get wed() { return tr("الأربعاء", "Wednesday"); },
+  get thu() { return tr("الخميس", "Thursday"); },
 };
+/** The day in a small space: "أحد" or "Sun". */
+export const dayShort = (d: Day) => (lang() === "en" ? DAY_NAMES[d].slice(0, 3) : DAY_NAMES[d].replace("ال", ""));
 
 const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const isTime = (t: string) => VALID_TIME.test(t);
@@ -14,10 +21,10 @@ export const toTime = (min: number) => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 
-/** "13:30" becomes "1:30 م" */
+/** "13:30" becomes "1:30 م" or "1:30 PM" */
 export const fmt = (t: string) => {
   const [h, m] = t.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? tr("ص", "AM") : tr("م", "PM")}`;
 };
 
 export const sortDays = (d: Iterable<Day>) => {
@@ -42,7 +49,7 @@ export function weekFromClasses(classes: ClassItem[]): Week {
 }
 
 export const gapText = (min: number) =>
-  min === 0 ? "نفس الوقت" : min < 60 ? `فرق ${min} دقيقة` : `فرق ${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} ساعة`;
+  min === 0 ? tr("نفس الوقت", "Same time") : min < 60 ? tr(`فرق ${min} دقيقة`, `${min} min apart`) : tr(`فرق ${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} ساعة`, `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h apart`);
 
 /** The next campus day, counting from tomorrow. */
 export function nextDay(days: Day[], from = new Date()): Day | undefined {

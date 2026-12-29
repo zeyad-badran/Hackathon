@@ -1,9 +1,10 @@
+import { tr } from "@/lib/lang";
 /**
  * The brand mark as a road, with the exact shapes of public/brand/logo-mark-dark.svg.
  * The pin drives it: you start on the lime road, a classmate joins on the violet one, and you arrive.
  */
 const TAG = "pop absolute rounded-xl bg-white px-3 py-1 text-sm font-bold text-ink lg:text-lg";
-export function LogoRoad() {
+export function LogoRoad({ tags = true }: { tags?: boolean }) {
   return (
     <div className="relative mx-auto w-full max-w-[23rem] lg:max-w-xl" aria-hidden>
       <svg viewBox="-30 -4 260 214" className="w-full overflow-visible">
@@ -16,9 +17,11 @@ export function LogoRoad() {
           <path fill="#fff" fillRule="evenodd" d="M156 164C147.3 146.6 127 128.3 127 108A29 29 0 1 1 185 108C185 128.3 164.7 146.6 156 164ZM144.4 108a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z" />
         </g></g>
       </svg>
-      <span className={`${TAG} left-[64%] top-[7%]`} style={{ animationDelay: "0.3s" }}>إنت · 9:00</span>
-      <span className={`${TAG} left-0 top-[43%]`} style={{ animationDelay: "1.8s" }}>زميلك · 9:00</span>
-      <span className={`${TAG} left-[68%] top-[86%] !bg-sun`} style={{ animationDelay: "3.3s" }}>الجامعة</span>
+      {tags && <>
+      <span className={`${TAG} left-[64%] top-[7%]`} style={{ animationDelay: "0.3s" }}>{tr("إنت · 9:00", "You · 9:00")}</span>
+      <span className={`${TAG} left-0 top-[43%]`} style={{ animationDelay: "1.8s" }}>{tr("زميلك · 9:00", "Classmate · 9:00")}</span>
+      <span className={`${TAG} left-[68%] top-[86%] !bg-sun`} style={{ animationDelay: "3.3s" }}>{tr("الجامعة", "Campus")}</span>
+      </>}
     </div>
   );
 }

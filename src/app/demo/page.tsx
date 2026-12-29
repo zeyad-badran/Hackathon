@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/lang";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useStore } from "@/lib/store";
@@ -14,5 +15,5 @@ export default function Demo() {
     if (!s.profile) s.tryDemo();
     router.replace("/home");
   }, [s, router]);
-  return <main className="grid min-h-dvh place-items-center bg-ink text-white"><p>عم نجهّز التجربة...</p></main>;
+  return <main className="grid min-h-dvh place-items-center bg-ink text-white"><p>{tr("عم نجهّز التجربة...", "Preparing the demo...")}</p></main>;
 }

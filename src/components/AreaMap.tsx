@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { AREAS, AREA_IDS } from "@/lib/areas";
 import type { AreaId } from "@/lib/types";
 
@@ -18,7 +19,7 @@ export function AreaMap({ value, onPick }: { value?: AreaId; onPick: (a: AreaId)
           {near.map((a) => <path key={a} d={road(SPOT[a])} stroke="var(--color-mint)" strokeWidth="6" vectorEffect="non-scaling-stroke" />)}
           {value && <path key={value} className="route" d={road(SPOT[value])} stroke="var(--color-sun)" strokeWidth="9" vectorEffect="non-scaling-stroke" />}
         </svg>
-        <span className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-white px-3 py-1.5 text-sm font-extrabold text-ink" style={{ left: `${CAMPUS[0]}%`, top: `${CAMPUS[1]}%` }}>الجامعة</span>
+        <span className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-white px-3 py-1.5 text-sm font-extrabold text-ink" style={{ left: `${CAMPUS[0]}%`, top: `${CAMPUS[1]}%` }}>{tr("الجامعة", "Campus")}</span>
         {AREA_IDS.map((a, i) => (
           <button key={a} type="button" aria-pressed={value === a} onClick={() => onPick(a)}
             className={`absolute min-h-11 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3.5 text-[0.9375rem] font-bold transition active:scale-95 ${value === a ? "z-10 scale-110 bg-sun text-ink" : near.includes(a) ? "bg-mint text-ink" : "bg-[#3b2c6d] text-white hover:bg-[#4b3a86]"}`}
@@ -26,7 +27,7 @@ export function AreaMap({ value, onPick }: { value?: AreaId; onPick: (a: AreaId)
         ))}
       </div>
       <p aria-live="polite" className="min-h-14 text-white/80">
-        {!value ? "الرسمة تقريبية. بناخد اسم المنطقة بس، بدون عنوان." : near.length ? `بندوّرلك بـ${AREAS[value].name}، وكمان بـ${near.map((a) => AREAS[a].name).join(" و")}.` : `بندوّرلك بـ${AREAS[value].name}.`}
+        {!value ? tr("الرسمة تقريبية. بناخد اسم المنطقة بس، بدون عنوان.", "The drawing is approximate. We only take the area name, never an address.") : near.length ? tr(`بندوّرلك بـ${AREAS[value].name}، وكمان بـ${near.map((a) => AREAS[a].name).join(" و")}.`, `We'll look in ${AREAS[value].name}, and also in ${near.map((a) => AREAS[a].name).join(" and ")}.`) : tr(`بندوّرلك بـ${AREAS[value].name}.`, `We'll look in ${AREAS[value].name}.`)}
       </p>
     </div>
   );

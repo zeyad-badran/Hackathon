@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 export type Mood = "day" | "dusk" | "night";
 const LAT = 31.95, LNG = 35.93, rad = Math.PI / 180;
 
@@ -13,4 +14,4 @@ export function moodAt(now: Date): Mood {
 }
 
 export const clockInAmman = (now: Date) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit" }).format(now).replace(/\s?AM/, " ص").replace(/\s?PM/, " م");
+  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit" }).format(now).replace(/\s?AM/, tr(" ص", " AM")).replace(/\s?PM/, tr(" م", " PM"));

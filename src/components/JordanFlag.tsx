@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState } from "react";
 import type { AmmanScene } from "@/components/ammanScene";
 import { clockInAmman, moodAt, type Mood } from "@/lib/amman";
@@ -62,13 +63,13 @@ function Flag() {
     return () => { cancelAnimationFrame(id); watch.disconnect(); };
   }, []);
   return (
-    <button type="button" aria-label="علم الأردن، اكبس عشان يقوى الهوا" onClick={() => { wind.current = 1; }} onPointerEnter={() => { wind.current = Math.max(wind.current, 0.5); }} className="block w-full cursor-pointer">
+    <button type="button" aria-label={tr("علم الأردن، اكبس عشان يقوى الهوا", "Flag of Jordan. Press for more wind")} onClick={() => { wind.current = 1; }} onPointerEnter={() => { wind.current = Math.max(wind.current, 0.5); }} className="block w-full cursor-pointer">
       <canvas ref={ref} className="block w-full" />
     </button>
   );
 }
 
-const MOODS: [Mood, string][] = [["day", "نهار"], ["dusk", "غروب"], ["night", "ليل"]];
+const MOODS = (): [Mood, string][] => [["day", tr("نهار", "Day")], ["dusk", tr("غروب", "Sunset")], ["night", tr("ليل", "Night")]];
 
 /** The flag over Amman, in the light of the real hour there. Devices without 3D get the flag alone. */
 export function JordanScene() {
@@ -121,13 +122,13 @@ export function JordanScene() {
 
   const pick = (m: Mood) => { wanted.current = m; setMood(m); scene.current?.mood(m); };
   return (
-    <section ref={frame} aria-label="علم الأردن فوق عمّان" className="relative h-[clamp(36rem,88svh,60rem)] w-full overflow-hidden bg-gradient-to-b from-[#2c2466] via-[#b3548f] to-[#ffab5e] text-white"
+    <section ref={frame} aria-label={tr("علم الأردن فوق عمّان", "The flag of Jordan over Amman")} className="relative h-[clamp(36rem,88svh,60rem)] w-full overflow-hidden bg-gradient-to-b from-[#2c2466] via-[#b3548f] to-[#ffab5e] text-white"
       onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); scene.current?.lean(((e.clientX - r.left) / r.width) * 2 - 1); }} onPointerLeave={() => scene.current?.lean(0)}>
       {state === "flat" ? <div className="mx-auto max-w-md px-8 pt-16"><Flag /></div>
-        : <button type="button" onClick={() => scene.current?.gust()} aria-label="علم الأردن فوق عمّان، اكبس عشان يقوى الهوا" className="absolute inset-0 cursor-pointer"><canvas ref={canvas} className={`block size-full transition-opacity duration-1000 ${state === "on" ? "opacity-100" : "opacity-0"}`} /></button>}
+        : <button type="button" onClick={() => scene.current?.gust()} aria-label={tr("علم الأردن فوق عمّان، اكبس عشان يقوى الهوا", "The flag of Jordan over Amman. Press for more wind")} className="absolute inset-0 cursor-pointer"><canvas ref={canvas} className={`block size-full transition-opacity duration-1000 ${state === "on" ? "opacity-100" : "opacity-0"}`} /></button>}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-ink via-ink/70 to-transparent px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-24 sm:flex-row sm:items-end sm:justify-between sm:px-8 lg:pb-8">
-        <div><p className="text-2xl font-extrabold lg:text-4xl">من عمّان، وعلى طريق وحدة.</p><p className="mt-1 min-h-6 whitespace-nowrap text-white/85">{clock && `الساعة هلأ بعمّان ${clock}`}</p></div>
-        {state !== "flat" && <div role="group" aria-label="وقت المشهد" className="pointer-events-auto flex gap-1 self-start rounded-2xl bg-ink/70 p-1 sm:self-auto">{MOODS.map(([m, label]) => <button key={m} type="button" aria-pressed={mood === m} onClick={() => pick(m)} className={`min-h-11 min-w-16 rounded-xl px-3 font-bold transition ${mood === m ? "bg-sun text-ink" : "text-white hover:bg-white/10"}`}>{label}</button>)}</div>}
+        <div><p className="text-2xl font-extrabold lg:text-4xl">{tr("من عمّان، وعلى طريق وحدة.", "From Amman, on one road.")}</p><p className="mt-1 min-h-6 whitespace-nowrap text-white/85">{clock && tr(`الساعة هلأ بعمّان ${clock}`, `It's ${clock} in Amman now`)}</p></div>
+        {state !== "flat" && <div role="group" aria-label={tr("وقت المشهد", "Time of day in the scene")} className="pointer-events-auto flex gap-1 self-start rounded-2xl bg-ink/70 p-1 sm:self-auto">{MOODS().map(([m, label]) => <button key={m} type="button" aria-pressed={mood === m} onClick={() => pick(m)} className={`min-h-11 min-w-16 rounded-xl px-3 font-bold transition ${mood === m ? "bg-sun text-ink" : "text-white hover:bg-white/10"}`}>{label}</button>)}</div>}
       </div>
     </section>
   );

@@ -14,6 +14,8 @@ import type { AreaId } from "@/lib/types";
 export const MEET_AT = 0.16;
 /** The middle of the university buildings. */
 const CAMPUS: LngLat = [35.9005, 32.0405];
+/** Where a taxi picks someone up, as a share of the route. */
+export type Stop = { at: number; label: string; in: boolean };
 export type Leg = { from: number; to: number; ms: number };
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -29,7 +31,8 @@ function pin(text: string, kind: "sun" | "white") {
 }
 
 /** A small 3D car made of boxes. It keeps the same size on screen at every zoom. */
-function car(c: LngLat, dir: number, zoom: number) {
+function car(c: LngLat, dir: number, zoom: number, taxi = false) {
+  const paint = taxi ? "#ffd166" : "#c6f135";
   const metersPerPixel = (78271.5 * Math.cos((c[1] * Math.PI) / 180)) / 2 ** zoom;
   const k = Math.max(1, (metersPerPixel * 58) / 4.4);
   const part = (color: string, f: number, b: number, half: number, base: number, top: number, side = 0) => ({
@@ -41,22 +44,25 @@ function car(c: LngLat, dir: number, zoom: number) {
     type: "FeatureCollection" as const,
     features: [
       ...[1.35, -1.35].flatMap((x) => [-0.88, 0.88].map((y) => part("#100c1c", x + 0.38, x - 0.38, 0.16, 0, 0.6, y))),
-      part("#c6f135", 2.2, -2.2, 0.92, 0.25, 0.85),
+      part(paint, 2.2, -2.2, 0.92, 0.25, 0.85),
       part("#100c1c", 0.95, -1.5, 0.8, 0.85, 1.32),
-      part("#c6f135", 0.62, -1.25, 0.74, 1.32, 1.46),
+      part(paint, 0.62, -1.25, 0.74, 1.32, 1.46),
+      ...(taxi ? [part("#ffffff", -0.1, -0.55, 0.42, 1.46, 1.84)] : []),
       part("#ffffff", 2.26, 2.05, 0.2, 0.45, 0.7, -0.62), part("#ffffff", 2.26, 2.05, 0.2, 0.45, 0.7, 0.62),
       part("#e5482d", -2.05, -2.26, 0.2, 0.5, 0.72, -0.62), part("#e5482d", -2.05, -2.26, 0.2, 0.5, 0.72, 0.62),
     ],
   };
 }
 
-export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFail }: {
-  area: AreaId; leg: Leg; follow: boolean; meetLabel: string; onProgress?: (f: number) => void; onFail: () => void;
+export default function RideMap({ area, leg, follow, meetLabel = "", stops, onProgress, onReady, onFail }: {
+  area: AreaId; leg: Leg; follow: boolean; meetLabel?: string; /** A taxi with a stop for each student, in place of one meeting point. */ stops?: Stop[]; onProgress?: (f: number) => void; onReady?: () => void; onFail: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<MapT | null>(null);
   const meet = useRef<MarkerT | null>(null);
   const campus = useRef<MarkerT | null>(null);
+  const riders = useRef<MarkerT[]>([]);
+  const taxi = !!stops;
   const { lang } = useLang();
   const [ready, setReady] = useState(false);
   const [noStreets, setNoStreets] = useState(false);
@@ -67,6 +73,8 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
   const drive = useRef({ key: "", start: 0 });
   const progress = useRef(onProgress);
   useEffect(() => { progress.current = onProgress; });
+  const loaded = useRef(onReady);
+  useEffect(() => { loaded.current = onReady; });
   const failed = useRef(onFail);
   useEffect(() => { failed.current = onFail; });
 
@@ -101,12 +109,14 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
         m.addLayer({ id: "route-glow", type: "line", source: "route", layout: round, paint: { "line-color": "#a98bff", "line-width": 22, "line-opacity": 0.22, "line-blur": 8 } }, roads);
         m.addLayer({ id: "route", type: "line", source: "route", layout: round, paint: { "line-color": "#a98bff", "line-width": 9 } }, roads);
         m.addLayer({ id: "done", type: "line", source: "done", layout: round, paint: { "line-color": "#c6f135", "line-width": 9 } }, roads);
-        m.addSource("car", { type: "geojson", data: car(path[0], t.heading(0), m.getZoom()) });
+        m.addSource("car", { type: "geojson", data: car(path[0], t.heading(0), m.getZoom(), taxi) });
         m.addLayer({ id: "car", type: "fill-extrusion", source: "car", paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"], "fill-extrusion-height": ["get", "top"], "fill-extrusion-vertical-gradient": false } });
-        meet.current = new gl.Marker({ element: pin(tr("نقطة اللقاء", "Meeting point"), "sun"), anchor: "bottom" }).setLngLat(t.point(MEET_AT)).addTo(m);
+        if (stops) riders.current = stops.map((x, i) => new gl.Marker({ element: pin(x.label, i ? "white" : "sun"), anchor: "bottom" }).setLngLat(t.point(x.at)).addTo(m!));
+        else meet.current = new gl.Marker({ element: pin(tr("نقطة اللقاء", "Meeting point"), "sun"), anchor: "bottom" }).setLngLat(t.point(MEET_AT)).addTo(m);
         campus.current = new gl.Marker({ element: pin(tr("الجامعة", "Campus"), "white"), anchor: "bottom" }).setLngLat(path[path.length - 1]).addTo(m);
         fit(m, 0);
         setReady(true);
+        loaded.current?.();
       });
     }).catch(() => failed.current());
     return () => { dead = true; m?.remove(); map.current = null; };
@@ -115,6 +125,10 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
   }, [area]);
 
   useEffect(() => { meet.current?.getElement().setAttribute("title", meetLabel); }, [meetLabel, ready]);
+  // A student who got in is no longer at the stop.
+  const here = stops?.map((x) => `${x.in ? "in" : "out"}:${x.label}`).join("|");
+  useEffect(() => { stops?.forEach((x, i) => { const el = riders.current[i]?.getElement(); if (!el) return; el.querySelector("span")!.textContent = x.label; el.style.display = x.in ? "none" : ""; }); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [here, ready]);
   // A language switch changes the pins and does not restart the ride.
   useEffect(() => {
     const name = (m: MarkerT | null, text: string) => { const s = m?.getElement().querySelector("span"); if (s) s.textContent = text; };
@@ -152,7 +166,7 @@ export default function RideMap({ area, leg, follow, meetLabel, onProgress, onFa
         const ahead = t.point(Math.min(1, f + 55 / t.total));
         m.jumpTo({ center: [lift.c.lng + (ahead[0] - lift.c.lng) * k, lift.c.lat + (ahead[1] - lift.c.lat) * k], zoom: lift.z + (zoom - lift.z) * k, pitch: lift.p + (62 - lift.p) * k, bearing });
       }
-      (m.getSource("car") as GeoJSONSource).setData(car(at, dir, m.getZoom()));
+      (m.getSource("car") as GeoJSONSource).setData(car(at, dir, m.getZoom(), taxi));
       (m.getSource("done") as GeoJSONSource).setData(lineOf(t.slice(0, Math.max(f, 0.0001))));
       if (now - told > 200 || raw === 1) { told = now; progress.current?.(f); }
       if (landed && now - start > 2700) m.setBearing(m.getBearing() + 0.09);

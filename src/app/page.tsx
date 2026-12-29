@@ -1,16 +1,17 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { Bot, CalendarDays, ChartColumn, HandCoins, IdCard, KeyRound, MapPin, TableProperties, UserRoundCheck, Users } from "lucide-react";
+import { CalendarDays, ChartColumn, HandCoins, IdCard, KeyRound, MapPin, TableProperties, UserRoundCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Ain } from "@/components/Ain";
+import { Ain, AinIcon } from "@/components/Ain";
 import { CardWheel } from "@/components/CardWheel";
 import { CarSum } from "@/components/Cost";
 import { DemoQr } from "@/components/DemoQr";
 import { HeroMap } from "@/components/HeroMap";
 import { LogoRoad } from "@/components/LogoRoad";
 import { useIntro } from "@/components/useIntro";
+import { Traveller } from "@/components/Journey";
 import { InstallApp } from "@/components/Pwa";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SurveyChart } from "@/components/SurveyChart";
@@ -35,7 +36,7 @@ const SERVICES = () => [
   { I: Users, t: tr("زملاء من منطقتك", "Students from your area"), d: tr("بنرتبلك الطلاب حسب المنطقة والدوام، وبنحكيلك ليش كل واحد بناسبك.", "We sort students by area and class times, and tell you why each one fits."), a: tr("شوف الزملاء", "See students"), href: "/matches" },
   { I: CalendarDays, t: tr("خطة الأسبوع", "Your week, planned"), d: tr("زميل لكل يوم، واحتياط جاهز إذا حدا اعتذر.", "A classmate for each day, and a backup ready if someone cancels."), a: tr("افتح مشاويرك", "Open your trips"), href: "/trips" },
   { I: TableProperties, t: tr("جدولك بصورة", "Your schedule from a photo"), d: tr("صوّر جدولك وأكّد الأوقات، أو حطها بإيدك بكم كبسة.", "Take a photo and confirm the times, or add them yourself with a few taps."), a: tr("حط جدولك", "Add your schedule"), href: "/schedule" },
-  { I: Bot, t: tr("المساعد عين", "Ain, your assistant"), d: tr("احكيله وين ساكن وإيمتى دوامك، وهو بدوّر معك على زميل.", "Say where you live and when your classes are. He looks for a match with you."), a: tr("اسأل عين", "Ask Ain"), href: "/assistant" },
+  { I: AinIcon, t: tr("المساعد عين", "Ain, your assistant"), d: tr("احكيله وين ساكن وإيمتى دوامك، وهو بدوّر معك على زميل.", "Say where you live and when your classes are. He looks for a match with you."), a: tr("اسأل عين", "Ask Ain"), href: "/assistant" },
   { I: IdCard, t: tr("فحص البطاقة", "Card check"), d: tr("أول خطوة للأمان. الصورة بتنقرأ على جهازك وما بتنحفظ.", "The first step for safety. The photo is read on your device and is not saved."), a: tr("افحص بطاقتك", "Check your card"), href: "/verify" },
   { I: ChartColumn, t: tr("لوحة الجامعة", "University dashboard"), d: tr("أرقام بدون أسماء، بتفرجي الجامعة وين الطلاب محتاجين مواصلات.", "Numbers without names that show the university where students need transport."), a: tr("افتح اللوحة", "Open the dashboard"), href: "/impact" },
 ];
@@ -55,6 +56,20 @@ function AreaWord() {
   return <><span className="sr-only">{tr("منطقتك", "your area")}</span><span aria-hidden className="inline-grid justify-items-center">{names.map((n, k) => <b key={n} className={`col-start-1 row-start-1 ${k === i ? "word text-sun" : "invisible"}`}>{n}</b>)}</span></>;
 }
 
+/** Two ways to go, always at the bottom of the first screen. Ain drives across each button. */
+const Dock = () => (
+  <nav aria-label={tr("كيف بدك تروح؟", "How do you want to go?")} className="intro-in relative h-(--dock) shrink-0 bg-ink px-4 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3 [--wait:3.6s]">
+    <div className="mx-auto grid h-full max-w-3xl grid-cols-2 gap-3">
+      {[{ href: "/matches", t: tr("لاقي زملاء", "Find students"), look: "bg-road text-white hover:bg-road-dark", late: "" }, { href: "/taxi", t: tr("شارك تكسي", "Share a taxi"), look: "bg-white text-ink hover:bg-road-soft", late: "dock-late" }].map((x) => (
+        <Link key={x.href} href={x.href} className={`relative isolate overflow-hidden rounded-3xl px-4 pt-2 text-start text-lg font-extrabold leading-7 transition active:scale-[.98] sm:text-xl ${x.look}`}>
+          <span className="relative z-10">{x.t}</span>
+          <span aria-hidden className="absolute inset-x-0 bottom-0 block h-12 ltr:-scale-x-100"><span className="absolute inset-x-0 bottom-0 block h-2.5 bg-[#17102e]" /><span className={`dock-go absolute inset-x-0 bottom-1 flex justify-center ${x.late}`}><svg viewBox="-54 -66 108 68" className="h-11 overflow-visible"><Traveller role="driver" taxi={!!x.late} mirrored /></svg></span></span>
+        </Link>
+      ))}
+    </div>
+  </nav>
+);
+
 export default function Welcome() {
   const s = useStore();
   const intro = useIntro();
@@ -64,15 +79,18 @@ export default function Welcome() {
   return (
     <main>
       <SiteHeader start={go} />
-      <section {...intro} className="relative isolate h-[calc(100svh-4.5rem)] min-h-[44rem] overflow-hidden bg-ink text-center text-white">
+      <section {...intro} className="relative isolate flex h-[calc(100svh-4.5rem)] min-h-[39rem] flex-col overflow-hidden bg-ink text-center text-white">
+        <div className="relative flex-1 overflow-hidden">
         <HeroMap />
         <div aria-hidden className="intro-veil pointer-events-none absolute inset-0 bg-ink opacity-0" />
-        <div className="relative mx-auto flex max-w-md flex-col items-center px-5 pt-[clamp(1rem,3.5svh,3rem)] lg:max-w-5xl">
-          <div className="intro-logo w-32 lg:w-44"><LogoRoad tags={false} /></div>
-          <h1 className="intro-in mt-3 text-[2rem] font-extrabold leading-[1.35] lg:mt-5 lg:text-6xl lg:leading-[1.3]">{tr("دوامك زي دوامه، ", "Same hours, ")}<br className="lg:hidden" />{tr("وطريقكم وحدة.", "same road.")}</h1>
+        <div className="relative mx-auto flex max-w-md flex-col items-center px-5 pt-[clamp(.5rem,1.5svh,3rem)] lg:max-w-5xl lg:pt-[clamp(1rem,3.5svh,3rem)]">
+          <div className="intro-logo w-28 lg:w-44"><LogoRoad tags={false} /></div>
+          <h1 className="intro-in mt-2 text-[2rem] font-extrabold leading-[1.35] lg:mt-5 lg:text-6xl lg:leading-[1.3]">{tr("دوامك زي دوامه، ", "Same hours, ")}<br className="lg:hidden" />{tr("وطريقكم وحدة.", "same road.")}</h1>
           <p className="intro-in [--wait:3.3s] mt-2 text-lg leading-8 text-white/90 lg:mt-3 lg:text-xl">{tr("بنلاقيلك زميل من ", "We find you a classmate from ")}<AreaWord /> <br className="lg:hidden" />{tr("وبنفس وقتك، تروحوا وترجعوا سوا.", "with the same hours as you.")}</p>
-          <div className="intro-in [--wait:3.5s] mt-5 flex w-full gap-3 lg:mt-7 lg:max-w-md">{start}<Btn className="border border-white/40 !bg-ink hover:!bg-road-dark" onClick={() => { s.tryDemo(); router.push("/home"); }}>{tr("جرّب بجدول جاهز", "Try the demo")}</Btn></div>
+          <div className="intro-in [--wait:3.5s] mt-4 flex w-full gap-3 lg:mt-7 lg:max-w-md">{start}<Btn className="border border-white/40 !bg-ink hover:!bg-road-dark" onClick={() => { s.tryDemo(); router.push("/home"); }}>{tr("جرّب بجدول جاهز", "Try the demo")}</Btn></div>
         </div>
+        </div>
+        <Dock />
       </section>
 
       <section className="mx-auto max-w-md px-6 pt-14 lg:max-w-6xl lg:px-8 lg:pt-20">

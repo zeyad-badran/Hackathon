@@ -1,9 +1,8 @@
 "use client";
 import { lang, tr } from "@/lib/lang";
-import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Ain, AinFace } from "@/components/Ain";
-import { Btn, Card, DemoTag, LinkBtn, MatchCard, Screen } from "@/components/ui";
+import { Btn, Card, Composer, DemoTag, LinkBtn, MatchCard, Screen } from "@/components/ui";
 import { localReply, type AgentReply } from "@/lib/localAgent";
 import { student, useStore } from "@/lib/store";
 
@@ -45,7 +44,7 @@ export default function Assistant() {
             {m.reply?.draft && (() => {
               const d = m.reply.draft; const st = s.trips.find((t) => t.studentId === d.studentId)?.status;
               const good = s.matches.find((x) => x.student.id === d.studentId)?.goodDays ?? m.reply.matches.find((x) => x.student.id === d.studentId)?.goodDays ?? [];
-              return <Card className="border-2 !border-road"><b>{tr("رسالة لـ ", "Message to ")}{student(d.studentId)?.name}</b><p className="my-3 rounded-2xl bg-page p-3">{d.text}</p>{st === "accepted" ? <LinkBtn href={`/trip/${d.studentId}`}>{tr("صار في موافقة، افتح المشوار", "They accepted. Open the trip")}</LinkBtn> : <Btn disabled={!!st || !good.length} onClick={() => s.ask(d.studentId, good)}>{st ? tr("بنستنى الرد...", "Waiting for an answer...") : tr("ابعت الطلب", "Send request")}</Btn>}</Card>;
+              return <Card className="border-2 !border-road"><b>{tr("رسالة لـ ", "Message to ")}{student(d.studentId)?.name}</b><p className="my-3 rounded-2xl bg-page p-3">{d.text}</p>{st === "accepted" ? <LinkBtn href={`/trip/${d.studentId}`}>{tr("صار في موافقة، افتح المشوار", "They accepted. Open the trip")}</LinkBtn> : <Btn kind="send" disabled={!!st || !good.length} onClick={() => s.ask(d.studentId, good)}>{st ? tr("بنستنى الرد...", "Waiting for an answer...") : tr("ابعت الطلب", "Send request")}</Btn>}</Card>;
             })()}
             {!!m.reply?.matches.length && <div><DemoTag /></div>}
           </div>
@@ -53,7 +52,7 @@ export default function Assistant() {
         {busy && <div role="status" className="flex items-center gap-2 justify-self-end rounded-3xl bg-sun py-1 pe-1 ps-4 font-bold ltr:justify-self-start"><span>{tr("عين عم بفكّر...", "Ain is thinking...")}</span><Ain pose="thinking" size={84} /></div>}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-page from-80% to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 lg:start-[17rem] lg:pb-6">
-        <div className="mx-auto flex max-w-[calc(28rem-2rem)] gap-2 lg:max-w-[44rem]"><input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} aria-label={tr("اكتب لعين", "Write to Ain")} placeholder={tr("اكتب هون...", "Write here...")} className="h-12 min-w-0 grow rounded-2xl border border-line bg-white px-4" /><button aria-label={tr("إرسال", "Send")} disabled={!text.trim() || busy} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-road text-white disabled:opacity-45"><ArrowUp /></button></div>
+        <div className="mx-auto flex max-w-[calc(28rem-2rem)] gap-2 lg:max-w-[44rem]"><Composer value={text} maxLength={500} onChange={(e) => setText(e.target.value)} aria-label={tr("اكتب لعين", "Write to Ain")} placeholder={tr("اكتب هون...", "Write here...")} disabled={!text.trim() || busy} /></div>
       </form>
     </Screen>
   );

@@ -24,9 +24,9 @@ export function studentCar(fare: number, riders: number) {
   return { alone: fare * riders, each, driver: clean(each * riders), saved: clean(fare - each) };
 }
 
-/** One licensed taxi, one fare, split between everyone in it. */
+/** One licensed taxi, one fare, split between everyone in it. Alone, you pay the whole fare. */
 export function sharedTaxi(fare: number, people: number) {
-  const each = clean(up(fare / people));
+  const each = people < 2 ? fare : clean(up(fare / people));
   return { each, saved: clean(fare - each) };
 }
 

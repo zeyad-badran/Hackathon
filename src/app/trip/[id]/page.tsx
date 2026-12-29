@@ -107,7 +107,7 @@ export default function TripPage() {
       <div className="flex items-center gap-3 rounded-3xl bg-sun-soft p-4"><Ain pose="sorry" size={120} /><div><b className="text-xl">{mate.name} {by(mate, tr("اعتذر", "can't come"), tr("اعتذرت", "can't come"))}{tr(" عن ", " on ")}{DAY_NAMES[day]}</b><p className="mt-1">{tr("باقي أيامكم زي ما هي. هاي الحلول لهاليوم:", "Your other days stay the same. Here are your options for this day:")}</p></div></div>
       <div className="mt-4 grid gap-3">
         {backup.map((t) => { const b = student(t.studentId)!; return <Card key={b.id} className="flex items-center gap-3"><Avatar name={b.name} /><div className="grow"><b className="block text-lg">{b.name}</b><span className="text-sm text-muted">{tr("احتياط، والموافقة موجودة", "Backup, already agreed")}</span></div><LinkBtn href={`/trip/${b.id}?day=${day}`} className="!w-auto shrink-0 whitespace-nowrap">{tr("روحوا سوا", "Go together")}</LinkBtn></Card>; })}
-        {!backup.length && fresh.map((m) => <Card key={m.student.id} className="flex items-center gap-3"><Avatar name={m.student.name} /><div className="grow"><b className="block text-lg">{m.student.name}</b><span className="text-sm text-muted">{tr("توافق ", "Match: ")}{m.percent}%</span></div><Btn className="!w-auto shrink-0" onClick={() => { s.ask(m.student.id, m.goodDays); router.push("/trips"); }}>{tr("اطلب", "Ask")}</Btn></Card>)}
+        {!backup.length && fresh.map((m) => <Card key={m.student.id} className="flex items-center gap-3"><Avatar name={m.student.name} /><div className="grow"><b className="block text-lg">{m.student.name}</b><span className="text-sm text-muted">{tr("توافق ", "Match: ")}{m.percent}%</span></div><Btn kind="send" className="!w-auto shrink-0" onClick={() => { s.ask(m.student.id, m.goodDays); router.push("/trips"); }}>{tr("اطلب", "Ask")}</Btn></Card>)}
         {!backup.length && !fresh.length && <Card>{tr("ما في بديل لهاليوم.", "Nobody else is free on this day.")}</Card>}
         {!iDrive && <Card className="flex items-center gap-3"><Ain pose="taxi" size={72} /><div className="grow"><b className="block text-lg">{tr("تكسي مشترك", "Shared taxi")}</b><span className="text-sm text-muted">{tr("مع طلاب من منطقتك، وبتقسموا الأجرة", "With students from your area. You split the fare")}</span></div><LinkBtn href={`/taxi?day=${day}`} className="!w-auto shrink-0">{tr("شوف", "See")}</LinkBtn></Card>}
         <Btn kind="soft" onClick={() => { s.updateTrip(id, { off: trip.off.filter((d) => d !== day) }); setCancelled(false); }}>{tr("رجّع الخطة زي ما كانت", "Put the plan back")}</Btn>
@@ -169,8 +169,8 @@ export default function TripPage() {
       </div>}
 
       {stage !== "done" && <div className="mt-4 grid grid-cols-2 gap-2">
-        <a href={`https://wa.me/?text=${encodeURIComponent(family)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-white font-bold"><Share2 size={18} />{tr("طمّن أهلك", "Tell your family")}</a>
-        <a href="tel:911" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-stop/30 bg-white font-bold text-stop"><ShieldAlert size={18} />{tr("طوارئ 911", "Emergency 911")}<Phone size={14} /></a>
+        <a href={`https://wa.me/?text=${encodeURIComponent(family)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 glass-send rounded-full font-bold transition active:scale-[.98]"><Share2 size={18} />{tr("طمّن أهلك", "Tell your family")}</a>
+        <a href="tel:911" className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-stop/30 bg-white font-bold text-stop"><ShieldAlert size={18} />{tr("طوارئ 911", "Emergency 911")}<Phone size={14} /></a>
       </div>}
       </div></div>
     </Screen>

@@ -1,11 +1,12 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { ArrowRight, Bot, CalendarDays, ChevronDown, House, MessageCircle, Moon, UserRound, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, CarFront, ChevronDown, House, MessageCircle, Moon, UserRound, Users, Hand, MapPin } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LangButton } from "@/components/Lang";
-import { Loading } from "@/components/Ain";
+import { AinIcon, Loading } from "@/components/Ain";
+import { Portrait } from "@/components/People";
 import { InstallApp } from "@/components/Pwa";
 import { AREAS } from "@/lib/areas";
 import { jd, studentCar } from "@/lib/fare";
@@ -14,17 +15,35 @@ import { useFare, useStore } from "@/lib/store";
 import { DAY_NAMES, dayShort, fmt, gapText, toMin } from "@/lib/time";
 import { by, type DayMatch, type Match } from "@/lib/types";
 
-const base = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition active:scale-[.98] disabled:opacity-45 disabled:active:scale-100";
+const base = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-base font-bold transition active:scale-[.98] disabled:opacity-45 disabled:active:scale-100";
 const kinds = {
   main: "bg-road text-white hover:bg-road-dark",
   dark: "bg-ink text-white",
   sun: "bg-sun text-ink",
+  /** Everything that sends something: a message, a request, a share. */
+  send: "glass-send",
   soft: "border border-line bg-white text-ink hover:border-road",
   stop: "border border-stop/30 bg-white text-stop",
 };
 type Kind = keyof typeof kinds;
-export const Btn = ({ kind = "main", className = "", ...p }: React.ComponentProps<"button"> & { kind?: Kind }) => (
-  <button type="button" {...p} className={`${base} ${kinds[kind]} ${className}`} />
+/** A paper plane that flies in the reading direction. */
+const Plane = ({ size }: { size: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden className="plane rtl:-scale-x-100"><path d="M4.6 4.2L20.2 11.3Q21.6 12 20.2 12.7L4.6 19.8Q3 20.4 3.4 18.8L4.9 13.4L12.5 12L4.9 10.6L3.4 5.2Q3 3.6 4.6 4.2Z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+);
+
+/** The round plane at the end of every button that sends. */
+export const SendDot = () => <span aria-hidden className="send-dot max-[359px]:hidden -me-3 ms-1 grid size-8 shrink-0 place-items-center rounded-full"><Plane size={17} /></span>;
+
+/** The message box: one pill with the round send button inside it. */
+export const Composer = ({ disabled, ...p }: React.ComponentProps<"input">) => (
+  <div className="flex min-w-0 grow items-center rounded-full border border-line bg-white p-1 shadow-[0_8px_24px_-14px_rgb(35_25_66/.5)] transition focus-within:border-road focus-within:ring-2 focus-within:ring-road/30">
+    <input {...p} className="h-11 min-w-0 grow bg-transparent px-4 !outline-none" />
+    <button aria-label={tr("إرسال", "Send")} disabled={disabled} className="glass-send grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-60"><Plane size={22} /></button>
+  </div>
+);
+
+export const Btn = ({ kind = "main", className = "", children, ...p }: React.ComponentProps<"button"> & { kind?: Kind }) => (
+  <button type="button" {...p} className={`${base} ${kinds[kind]} ${className}`}>{children}{kind === "send" && !p.disabled && <SendDot />}</button>
 );
 export const LinkBtn = ({ kind = "main", className = "", ...p }: React.ComponentProps<typeof Link> & { kind?: Kind }) => (
   <Link {...p} className={`${base} ${kinds[kind]} ${className}`} />
@@ -92,18 +111,19 @@ export function DayRow({ d }: { d: DayMatch }) {
 /** Days when both go home late, which is when transport is hardest to find. */
 const lateDays = (m: Match) => m.days.filter((d) => d.theirs && d.score >= 0.6 && toMin(d.mine.end) >= 960 && toMin(d.theirs.end) >= 960).length;
 
-export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode }) {
+export function MatchCard({ m, best, action }: { m: Match; best?: boolean; action?: React.ReactNode }) {
   const fare = useFare(m.student.area);
   const { each } = studentCar(fare, 1);
   return (
     <Card className="rise">
       <Link href={`/match/${m.student.id}`} className="flex items-center gap-3">
-        <Avatar name={m.student.name} />
+        <Portrait student={m.student} className="size-20" />
         <div className="min-w-0 grow">
-          <h3 className="text-lg font-extrabold leading-7">{m.student.name}</h3>
-          <p className="text-sm text-muted">{AREAS[m.student.area].name}{m.sameArea ? tr("، منطقتك", ", your area") : tr("، قريبة منك", ", close to you")} · {m.student.role === "driver" ? by(m.student, tr("معه سيارة", "Has a car"), tr("معها سيارة", "Has a car")) : by(m.student, tr("بده توصيلة", "Needs a ride"), tr("بدها توصيلة", "Needs a ride"))}</p>
+          <h3 className="flex flex-wrap items-center gap-x-2 text-xl font-extrabold leading-8">{m.student.name}{best && <span className="rounded-full bg-sun px-2.5 text-xs leading-6">{tr("الأنسب", "Best fit")}</span>}</h3>
+          <p className="flex items-center gap-1.5 text-sm text-muted"><MapPin size={15} className="shrink-0 text-road" aria-hidden /><span>{AREAS[m.student.area].name}{m.sameArea ? tr("، منطقتك", ", your area") : tr("، قريبة منك", ", close to you")}</span></p>
+          <p className="flex items-center gap-1.5 text-sm text-muted">{m.student.role === "driver" ? <CarFront size={15} className="shrink-0 text-road" aria-hidden /> : <Hand size={15} className="shrink-0 text-road" aria-hidden />}{m.student.role === "driver" ? by(m.student, tr("معه سيارة", "Has a car"), tr("معها سيارة", "Has a car")) : by(m.student, tr("بده توصيلة", "Needs a ride"), tr("بدها توصيلة", "Needs a ride"))}</p>
         </div>
-        <span className="text-3xl font-extrabold text-road" aria-label={tr(`نسبة التوافق ${m.percent} بالمئة`, `${m.percent} percent match`)}><bdi dir="ltr">{m.percent}%</bdi></span>
+        <span className="shrink-0 text-center"><bdi dir="ltr" className="block text-3xl font-extrabold leading-9 text-road">{m.percent}%</bdi><span className="text-xs text-muted">{tr("توافق", "match")}</span></span>
       </Link>
       <ul className="mt-3 flex gap-1.5" aria-label={tr("الأيام", "Days")}>
         {m.days.map((d) => (
@@ -127,10 +147,15 @@ export function MatchCard({ m, action }: { m: Match; action?: React.ReactNode })
 const NAV = () => [
   { href: "/home", label: tr("الرئيسية", "Home"), Icon: House },
   { href: "/matches", label: tr("زملاء", "Students"), Icon: Users },
-  { href: "/assistant", label: tr("اسأل عين", "Ask Ain"), Icon: Bot },
+  { href: "/chat", label: tr("دردشة", "Chat"), Icon: MessageCircle },
+  { href: "/assistant", label: tr("اسأل عين", "Ask Ain"), Icon: AinIcon },
   { href: "/trips", label: tr("مشاويري", "My trips"), Icon: CalendarDays },
   { href: "/me", label: tr("حسابي", "Me"), Icon: UserRound },
 ];
+
+/** Students who accepted and have no messages yet. */
+const useNewChats = () => { const s = useStore(); return s.trips.filter((t) => t.status === "accepted" && !s.chats[t.studentId]?.length).length; };
+const newText = (n: number) => tr(n === 1 ? "، دردشة جديدة" : `، ${n} دردشات جديدة`, n === 1 ? ", 1 new chat" : `, ${n} new chats`);
 
 /** The tab that was open before, so the highlight slides from it to the new one. */
 let lastTab = -1;
@@ -138,6 +163,7 @@ let lastTab = -1;
 /** The floating glass bar on phones and tablets. */
 function TabBar({ path }: { path: string }) {
   const now = NAV().findIndex((n) => n.href === path);
+  const fresh = useNewChats();
   const [at, setAt] = useState(lastTab < 0 ? now : lastTab);
   useEffect(() => {
     lastTab = now;
@@ -147,10 +173,10 @@ function TabBar({ path }: { path: string }) {
   return (
     <nav aria-label={tr("التنقل", "Navigation")} className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] lg:hidden">
       <ul className="glass pointer-events-auto relative mx-auto flex max-w-md rounded-[1.75rem] p-1.5">
-        {at >= 0 && <li aria-hidden role="presentation" className="glass-tab absolute inset-y-1.5 start-1.5 rounded-[1.375rem] bg-sun" style={{ width: "calc((100% - .75rem) / 5)", transform: `translateX(${at * tr(-100, 100)}%)` }} />}
+        {at >= 0 && <li aria-hidden role="presentation" className="glass-tab absolute inset-y-1.5 start-1.5 rounded-[1.375rem] bg-sun" style={{ width: "calc((100% - .75rem) / 6)", transform: `translateX(${at * tr(-100, 100)}%)` }} />}
         {NAV().map(({ href, label, Icon }) => {
           const on = path === href;
-          return <li key={href} className="relative grow basis-0"><Link href={href} aria-current={on ? "page" : undefined} className={`flex h-14 flex-col items-center justify-center gap-1 rounded-[1.375rem] text-xs font-bold text-ink transition active:scale-95 ${on ? "" : "hover:bg-white/40"}`}><Icon size={22} strokeWidth={on ? 2.5 : 2} />{label}</Link></li>;
+          return <li key={href} className="relative grow basis-0"><Link href={href} aria-current={on ? "page" : undefined} className={`flex h-14 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[1.375rem] text-[.6875rem] font-bold max-[359px]:tracking-tight text-ink transition min-[400px]:text-xs active:scale-95 ${on ? "" : "hover:bg-white/40"}`}><span className="relative"><Icon size={22} strokeWidth={on ? 2.5 : 2} />{href === "/chat" && fresh > 0 && <span aria-hidden data-testid="new-chat" className="absolute -end-1 -top-0.5 size-3 rounded-full border-2 border-white bg-road" />}</span><span>{label}{href === "/chat" && fresh > 0 && <span className="sr-only">{newText(fresh)}</span>}</span></Link></li>;
         })}
       </ul>
     </nav>
@@ -172,7 +198,7 @@ function PromiseSheet() {
         <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-line px-4 font-bold"><input autoFocus type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-6 accent-(--color-road)" />{tr("بوعد ألتزم بالوقت", "I promise to be on time")}</label>
         <p className="mb-2 mt-4 font-bold">{tr("إذا تأخر زميلي، بستنى لحد:", "If my classmate is late, I will wait up to:")}</p>
         <div className="grid grid-cols-3 gap-2">{PATIENCE.map((x) => <Chip key={x} on={min === x} onClick={() => setMin(x)}>{x === 15 ? tr("15 دقيقة", "15 min") : tr(`${x} دقايق`, `${x} min`)}</Chip>)}</div>
-        <Btn className="mt-5" disabled={!on} onClick={() => s.promise(min)}>{tr("ابعت الطلب", "Send request")}</Btn>
+        <Btn kind="send" className="mt-5" disabled={!on} onClick={() => s.promise(min)}>{tr("ابعت الطلب", "Send request")}</Btn>
         <Btn kind="soft" className="mt-2" onClick={() => s.promise(null)}>{tr("إلغاء", "Cancel")}</Btn>
       </div>
     </div>
@@ -193,7 +219,7 @@ export function Report({ id, name, onDone }: { id: string; name: string; onDone:
   );
 }
 
-const WIDTH = { form: "lg:max-w-xl", read: "lg:max-w-3xl", wide: "lg:max-w-6xl" };
+const WIDTH = { form: "lg:max-w-xl", read: "lg:max-w-3xl", wide: "md:max-w-3xl lg:max-w-6xl" };
 
 /** The page frame. Phones get tabs at the bottom, large screens get a side menu. */
 export function Screen({ title, back, nav = true, needs = "schedule", width = "wide", head, foot, children }: {
@@ -207,7 +233,8 @@ export function Screen({ title, back, nav = true, needs = "schedule", width = "w
   useEffect(() => { if (missing) router.replace(missing); }, [missing, router]);
   const show = s.ready && !missing;
   const side = s.ready && !!s.profile && !!s.card && planned;
-  const here = (href: string) => path === href || (href === "/matches" && path.startsWith("/match/")) || (href === "/trips" && path.startsWith("/trip/"));
+  const here = (href: string) => path === href || (href === "/matches" && path.startsWith("/match/")) || (href === "/trips" && path.startsWith("/trip/")) || (href === "/chat" && path.startsWith("/chat/"));
+  const fresh = useNewChats();
   const full = head !== undefined;
   const bar = (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-page/95 px-4 backdrop-blur lg:h-20 lg:px-8">
@@ -223,7 +250,7 @@ export function Screen({ title, back, nav = true, needs = "schedule", width = "w
         <aside className="sticky top-0 hidden h-dvh flex-col bg-ink p-5 text-white lg:flex">
           <Link href="/" className="px-2 py-3"><img src="/brand/logo-full-dark.png" alt={tr("عطريقك", "3aTareeqak")} className="w-40" /></Link>
           <nav aria-label={tr("القائمة", "Menu")} className="mt-6"><ul className="grid gap-1.5">
-            {NAV().map(({ href, label, Icon }) => <li key={href}><Link href={href} aria-current={here(href) ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-2xl px-4 font-bold ${here(href) ? "bg-sun text-ink" : "text-white/80 hover:bg-white/10 hover:text-white"}`}><Icon size={21} />{label}</Link></li>)}
+            {NAV().map(({ href, label, Icon }) => <li key={href}><Link href={href} aria-current={here(href) ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-2xl px-4 font-bold ${here(href) ? "bg-sun text-ink" : "text-white/80 hover:bg-white/10 hover:text-white"}`}><Icon size={21} />{label}{href === "/chat" && fresh > 0 && <><span aria-hidden className={`ms-auto size-3 rounded-full ${here(href) ? "bg-road" : "bg-mint"}`} /><span className="sr-only">{newText(fresh)}</span></>}</Link></li>)}
           </ul></nav>
           <div className="mt-auto grid gap-3"><InstallApp className="bg-white/10 text-white" /><p className="px-2 text-sm text-white/65">{tr("نسخة تجريبية. الزملاء والمشاوير محاكاة.", "Demo version. Students and trips are simulated.")}</p></div>
         </aside>

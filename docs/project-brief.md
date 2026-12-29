@@ -181,7 +181,7 @@ Rules:
 
 **A student with a car.** Each rider pays half of the fare they would pay alone. The driver gets the sum as help with fuel or charging. Example from the team: the fare is 5 JD and 3 riders go together. 3 x 5 = 15, half is 7.50 for the driver, and each rider pays 2.50.
 
-**No student with a car.** Up to 4 riders from the same area with close class times share one taxi. One of them orders it in a licensed app, and they split one fare. Example: 5 / 4 = 1.25 each.
+**No student with a car.** Up to 4 riders from the same area with close class times share one taxi. One of them orders it in a licensed app, and they split one fare. Example: 5 / 4 = 1.25 each. A student can also go alone and pays the usual fare. The simulated ride (`src/components/TaxiRide.tsx`) picks up each student at a public point of the area, never at a home, and shows the share getting smaller as each one gets in.
 
 - The usual fare is an estimate (1 JD + 0.25 JD for each km). The student can change it.
 - Shares are rounded up to 5 qirsh.

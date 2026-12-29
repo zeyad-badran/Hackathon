@@ -90,7 +90,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setData({ ...EMPTY, ...JSON.parse(raw) });
+      // 15 minutes was a filter on the Students page. It is gone, so nobody could undo it.
+      if (raw) { const old = { ...EMPTY, ...JSON.parse(raw) }; setData({ ...old, flex: old.flex === 15 ? 30 : old.flex }); }
     } catch { /* A private window may block storage. The app still works. */ }
     setReady(true);
   }, []);

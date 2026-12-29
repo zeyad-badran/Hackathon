@@ -1,42 +1,38 @@
+import { AinFigure } from "@/components/Ain";
 import { useLang } from "@/components/Lang";
-import type { Role } from "@/lib/types";
+import type { Gender, Role } from "@/lib/types";
 
-const PIN = "M0 0C-8.7-17.4-29-35.7-29-56A29 29 0 1 1 29-56C29-35.7 8.7-17.4 0 0Z";
-const Eyes = ({ y, gap, r }: { y: number; gap: number; r: number }) => (
-  <g className="blink" fill="var(--color-ink)" style={{ transformOrigin: `0 ${y}px` }}><circle cx={-gap - r} cy={y} r={r} /><circle cx={gap - r} cy={y} r={r} /></g>
-);
+/** The yellow of the taxi, as in public/ain/taxi.svg. */
+export const TAXI = "#ffd166";
 const Wheel = ({ x, turn }: { x: number; turn: number }) => (
   <g transform={`translate(${x} -10)`}><g style={{ transform: `rotate(${turn}deg)`, transition: "transform 0.9s cubic-bezier(.5,0,.2,1)" }}>
     <circle r="9" fill="var(--color-ink)" stroke="#fff" strokeWidth="4" /><path d="M-6 0H6M0-6V6" stroke="var(--color-mint)" strokeWidth="2" />
   </g></g>
 );
 
-/** The student on the road: a pin like the one in the logo, with a car or a backpack. It faces left, towards the campus. */
-export function Traveller({ role, cap, turn = 0 }: { role?: Role; cap?: boolean; turn?: number }) {
+type Look = { role?: Role; gender?: Gender; cap?: boolean; turn?: number; /** The colour of the car or the backpack. */ paint?: string; taxi?: boolean;
+  /** The picture around it is a mirror image in English. A letter must not be. */ mirrored?: boolean };
+/** Ain on the road, with a car or a backpack. The car faces left, towards the campus. */
+export function Traveller({ role, gender, cap, turn = 0, paint = "var(--color-sun)", taxi, mirrored }: Look) {
+  const girl = gender === "f", way = mirrored ? "ltr:-scale-x-100" : undefined;
   if (role === "driver") return (
     <g><g className="idle">
-      <path className="car" d="M-46-10Q-48-30-30-33L-20-51Q-17-57-9-57H16Q23-57 28-50L38-34Q50-31 49-18L48-10Z" fill="var(--color-sun)" />
-      <path d="M-22-34L-13-48Q-12-50-9-50H3V-34ZM8-34V-50H15Q19-50 21-47L30-34Z" fill="var(--color-ink)" />
-      <g transform="translate(-5 0)"><circle cy="-39" r="8" fill="#fff" /><Eyes y={-40} gap={3} r={1.6} /></g>
-      <circle cx="-43" cy="-22" r="3.5" fill="#fff" />
+      <g transform="translate(5 1)"><g className={way}><AinFigure girl={girl} cap={cap} sitting /></g></g>
+      <path d="M-29-28L-19-46" stroke="var(--color-mint)" strokeWidth="3.5" strokeLinecap="round" />
+      <path className="car" d="M-47-10Q-50-28-34-30Q-28-31-24-28H40Q50-28 49-18L48-10Q48-7 45-7H-44Q-47-7-47-10Z" fill={taxi ? TAXI : paint} stroke="var(--color-ink)" strokeWidth="1.5" />
+      <path d="M-20-21H-1" stroke="var(--color-ink)" strokeWidth="1.6" strokeLinecap="round" opacity=".45" />
+      {taxi && <g transform="translate(6 -18)"><g className={way}><rect x="-15" y="-7" width="30" height="13" rx="3" fill="var(--color-ink)" /><text y="3.2" textAnchor="middle" fontSize="9.5" fontWeight="800" fill={TAXI} direction="ltr">TAXI</text></g></g>}
+      <circle cx="-44" cy="-21" r="3.5" fill="#fff" stroke="var(--color-ink)" strokeWidth="1" />
     </g><Wheel x={-26} turn={turn} /><Wheel x={28} turn={turn} /></g>
   );
-  return (
-    <g className="idle"><g transform="scale(.72)">
-      {role === "rider" && <rect x="16" y="-74" width="24" height="38" rx="9" fill="var(--color-mint)" />}
-      <path d={PIN} fill="#fff" stroke="var(--color-ink)" strokeWidth="2" />
-      <Eyes y={-58} gap={9} r={4.2} />
-      {role === "rider" && <path d="M14-80Q24-62 17-36" fill="none" stroke="var(--color-road)" strokeWidth="5" strokeLinecap="round" />}
-      {cap && <><path d="M0-102L36-88L0-74L-36-88Z" fill="var(--color-road)" /><path d="M-26-86V-70" stroke="var(--color-road)" strokeWidth="4" strokeLinecap="round" /></>}
-    </g></g>
-  );
+  return <g className="idle"><g className={way}><AinFigure girl={girl} cap={cap} bag={role === "rider" ? (paint === "var(--color-sun)" ? "var(--color-mint)" : paint) : undefined} /></g></g>;
 }
 
 /** The road to the campus. It is also the progress bar: each answer moves the student closer. */
-export function Journey({ step, steps, name, role, area }: { step: number; steps: number; name?: string; role?: Role; area?: string }) {
+export function Journey({ step, steps, name, role, gender, area, letters = 0 }: { step: number; steps: number; name?: string; role?: Role; gender?: Gender; area?: string; /** Letters typed so far. Ain hops one step for each. */ letters?: number }) {
   // The road runs in the reading direction, so English shows its mirror image.
   const { lang } = useLang();
-  const t = step / steps;
+  const t = (step + Math.min(letters, 9) * 0.09) / steps;
   const x = 335 - t * 235;
   const move = "transform 0.9s cubic-bezier(.5,0,.2,1)";
   return (
@@ -53,9 +49,9 @@ export function Journey({ step, steps, name, role, area }: { step: number; steps
         </g>
         <rect y="163" width="400" height="27" fill="#17102e" />
         <path d="M400 177H0" stroke="#6b5aa3" strokeWidth="3" strokeDasharray="16 14" style={{ strokeDashoffset: t * -300, transition: "stroke-dashoffset 0.9s cubic-bezier(.5,0,.2,1)" }} />
-        <g style={{ transform: `translate(${x}px, 170px)`, transition: move }}><g key={role} className="land"><Traveller role={role} turn={t * -1400} /></g></g>
+        <g style={{ transform: `translate(${x}px, 170px)`, transition: move }}><g key={`${role}${gender}`} className="land"><g key={letters} className={letters ? "key-hop" : undefined}><Traveller role={role} gender={gender} turn={t * -1400} mirrored /></g></g></g>
       </svg>
-      {name && <span className="pop absolute top-[34%] max-w-28 -translate-x-1/2 truncate rounded-xl bg-white px-3 py-0.5 text-sm font-bold text-ink" style={{ left: `${lang === "en" ? 100 - x / 4 : x / 4}%`, transition: "left 0.9s cubic-bezier(.5,0,.2,1)" }}>{name}</span>}
+      {name && <span className="pop absolute top-[31%] max-w-28 -translate-x-1/2 truncate rounded-xl bg-white px-3 py-0.5 text-sm font-bold text-ink" style={{ left: `${lang === "en" ? 100 - x / 4 : x / 4}%`, transition: "left 0.9s cubic-bezier(.5,0,.2,1)" }}>{name}</span>}
       {area && step > 2 && <span className="rise absolute bottom-[14%] start-[3%] grid justify-items-center"><b className="rounded-lg bg-road px-2 py-0.5 text-xs text-white">{area}</b><i className="h-6 w-1 bg-white" /></span>}
     </div>
   );

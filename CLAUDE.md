@@ -48,6 +48,7 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 - His name is عين (Ain in English). He is the letter ع with a road for a body. The pictures are in `public/ain/`, and `src/components/Ain.tsx` shows them.
 - Each moment has its own picture: hello (main look, graduation cap), assistant and thinking (sunglasses and headphones, always on lime), card, reading, schedule, loading, waiting, match, empty, guide (meeting point), driver (the ride), code, done, sorry, nashmi (shemagh), pay (coin), taxi (taxi sign).
 - Do not use one picture for a different moment.
+- `AinFigure` in the same file draws him inside other pictures (setup, maps, cars, student cards). The girl has the same letter in swapped colours, with long hair and a bow. Never mirror the letter: use `mirrored` when the scene flips in English.
 - When you add a picture, add its name to `AinPose` and to the list in `public/sw.js`.
 
 ## Web and app

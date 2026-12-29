@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { AreaMap } from "@/components/AreaMap";
 import { Journey, Traveller } from "@/components/Journey";
 import { LangButton } from "@/components/Lang";
+import { NameField } from "@/components/NameField";
 import { Btn } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
 import { minutes, WAITS } from "@/lib/saved";
@@ -88,7 +89,7 @@ function Steps() {
           <span className="pe-2 text-white/75">{step + 1}{tr(" من ", " of ")}{total}</span>
         </header>
         <Bars step={step} total={total} className="mx-auto w-full max-w-md px-5 pt-1 pb-3 lg:hidden" />
-        <div className="mx-auto w-full max-w-md lg:max-w-none"><Journey step={step} steps={total} name={name} role={p.role} area={p.area && AREAS[p.area].name} /></div>
+        <div className="mx-auto w-full max-w-md lg:max-w-none"><Journey step={step} steps={total} name={name} role={p.role} gender={p.gender} letters={q === "name" ? name.length : 0} area={p.area && AREAS[p.area].name} /></div>
       </div>
 
       <form noValidate className="relative mx-auto flex min-h-[calc(100dvh-16rem)] w-full max-w-md flex-col px-5 pt-6 lg:min-h-dvh lg:max-w-lg lg:justify-center lg:py-20" onSubmit={(e) => { e.preventDefault(); next(); }}>
@@ -98,11 +99,11 @@ function Steps() {
           {text[q][1] && <p className="mt-1 text-lg text-white/80">{text[q][1]}</p>}
 
           <div className="mt-5" role={q === "name" ? undefined : "group"} aria-labelledby="question">
-            {q === "name" && <input aria-labelledby="question" aria-invalid={tried && !done.name} aria-describedby={tried && !done.name ? "miss" : undefined} value={p.name} maxLength={20} autoComplete="given-name" enterKeyHint="next" onChange={(e) => setP({ ...p, name: e.target.value })} className="h-16 w-full rounded-3xl bg-white px-5 text-2xl font-bold text-ink" />}
+            {q === "name" && <NameField value={p.name ?? ""} onChange={(v) => setP({ ...p, name: v })} bad={tried && !done.name} labelledBy="question" errorId="miss" />}
 
             {q === "role" && <div className="grid grid-cols-2 gap-3">
               {([["rider", tr("بدي توصيلة", "I need a ride")], ["driver", tr("معي سيارة", "I have a car")]] as [Role, string][]).map(([r, label]) => (
-                <Tile key={r} on={p.role === r} onClick={() => setP({ ...p, role: r })} className="py-5"><svg viewBox="-62 -72 124 78" className="w-full max-w-40" aria-hidden><rect x="-62" y="-3" width="124" height="5" rx="2.5" fill="currentColor" opacity=".25" /><g className="art"><Traveller role={r} /></g></svg>{label}</Tile>
+                <Tile key={r} on={p.role === r} onClick={() => setP({ ...p, role: r })} className="py-5"><svg viewBox="-62 -74 124 80" className="w-full max-w-40" aria-hidden><rect x="-62" y="-3" width="124" height="5" rx="2.5" fill="currentColor" opacity=".25" /><g className="art"><Traveller role={r} gender={p.gender} /></g></svg>{label}</Tile>
               ))}
             </div>}
 
@@ -111,7 +112,7 @@ function Steps() {
             {q === "me" && <>
               <div className="grid grid-cols-2 gap-3">
                 {([["f", tr("طالبة", "Woman")], ["m", tr("طالب", "Man")]] as [Gender, string][]).map(([g, label]) => (
-                  <Tile key={g} on={p.gender === g} onClick={() => setP({ ...p, gender: g })} className="py-5"><svg viewBox="-40 -80 80 84" className="h-28" aria-hidden><g transform={g === "f" ? "scale(-1 1)" : undefined}><g className="art"><Traveller cap /></g></g></svg>{label}</Tile>
+                  <Tile key={g} on={p.gender === g} onClick={() => setP({ ...p, gender: g })} className="py-5"><svg viewBox="-40 -80 80 84" className="h-28" aria-hidden><g className="art"><Traveller gender={g} cap /></g></svg>{label}</Tile>
                 ))}
               </div>
               <label className="mt-4 flex min-h-16 cursor-pointer items-center justify-between gap-3 rounded-3xl bg-white/10 px-5 py-3">

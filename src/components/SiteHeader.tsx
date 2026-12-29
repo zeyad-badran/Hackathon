@@ -1,13 +1,14 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { Bot, CalendarDays, CarTaxiFront, ChartColumn, ChevronDown, HandCoins, IdCard, LayoutGrid, Menu, QrCode, Sparkles, TableProperties, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CarTaxiFront, ChartColumn, ChevronDown, HandCoins, IdCard, LayoutGrid, Menu, MessageCircle, QrCode, Sparkles, TableProperties, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { AinIcon } from "@/components/Ain";
 import { LangButton } from "@/components/Lang";
 import { useEffect, useRef, useState } from "react";
 
 const SECTIONS = () => [["#services", tr("شو بتعمل؟", "What it does")], ["#how", tr("كيف بتزبط؟", "How it works")], ["#safe", tr("الأمان", "Safety")]];
-const GROUPS = (): { t: string; links: [string, string, LucideIcon][] }[] => [
-  { t: tr("المشوار", "Trip"), links: [["/matches", tr("زملاء من منطقتك", "Students from your area"), Users], ["/trips", tr("مشاويري", "My trips"), CalendarDays], ["/assistant", tr("اسأل عين", "Ask Ain"), Bot], ["/cost", tr("حاسبة الأجرة", "Fare calculator"), HandCoins], ["/taxi", tr("تكسي مشترك", "Shared taxi"), CarTaxiFront]] },
+const GROUPS = (): { t: string; links: [string, string, LucideIcon | typeof AinIcon][] }[] => [
+  { t: tr("المشوار", "Trip"), links: [["/matches", tr("زملاء من منطقتك", "Students from your area"), Users], ["/trips", tr("مشاويري", "My trips"), CalendarDays], ["/chat", tr("الدردشات", "Chats"), MessageCircle], ["/assistant", tr("اسأل عين", "Ask Ain"), AinIcon], ["/cost", tr("حاسبة الأجرة", "Fare calculator"), HandCoins], ["/taxi", tr("تكسي مشترك", "Shared taxi"), CarTaxiFront]] },
   { t: tr("حسابك", "Your account"), links: [["/schedule", tr("جدولك", "Your schedule"), TableProperties], ["/verify", tr("بطاقة الجامعة", "University card"), IdCard], ["/me", tr("حسابي", "My account"), UserRound]] },
   { t: tr("جرّب", "Try it"), links: [["/demo", tr("تجربة جاهزة", "Ready-made demo"), Sparkles], ["/qr", tr("على تلفونك", "On your phone"), QrCode]] },
   { t: tr("للجامعة", "For the university"), links: [["/impact", tr("لوحة الجامعة", "University dashboard"), ChartColumn]] },
@@ -49,7 +50,7 @@ export function SiteHeader({ start }: { start: { href: string; label: string } }
           <button ref={all} type="button" aria-expanded={open} aria-controls="all-pages" onClick={() => setOpen(!open)} className={`my-auto flex h-11 items-center gap-2 rounded-xl px-4 font-bold hover:bg-white/10 ${open ? "bg-white/10" : ""}`}><LayoutGrid size={19} />{tr("الكل", "All pages")}<ChevronDown size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} /></button>
         </nav>
         <LangButton className="ms-auto text-white hover:bg-white/10" />
-        <Link href={start.href} className="inline-flex min-h-11 items-center rounded-xl bg-sun px-5 max-[379px]:hidden font-bold text-ink">{start.label}</Link>
+        <Link href={start.href} className="inline-flex min-h-11 items-center rounded-full bg-sun px-5 max-[379px]:hidden font-bold text-ink">{start.label}</Link>
         <button type="button" aria-label={tr("القائمة", "Menu")} onClick={() => menu.current?.showModal()} className="-me-2 grid size-11 place-items-center lg:hidden"><Menu size={26} /></button>
       </div>
       {open && (

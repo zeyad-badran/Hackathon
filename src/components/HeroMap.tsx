@@ -1,4 +1,5 @@
 "use client";
+import { AinFigure } from "@/components/Ain";
 import { tr } from "@/lib/lang";
 import { useEffect, useRef } from "react";
 import roads from "@/lib/heroRoads.json";
@@ -66,10 +67,8 @@ export function HeroMap() {
         <g className="intro-in" transform="translate(785 748)"><Tag text={tr("الجامعة", "Campus")} w={tr(92, 100)} fill="var(--color-sun)" y={0} /></g>
         <g className="mate-go" style={on(MATE)}>
           <ellipse cy="3" rx="13" ry="6" fill="#0b0618" opacity=".5" />
-          <path d="M0 2C-6-10-20-22-20-37A20 20 0 1 1 20-37C20-22 6-10 0 2Z" fill="#fff" stroke="var(--color-road)" strokeWidth="3" />
-          <circle cx="-6" cy="-38" r="3" fill="var(--color-ink)" /><circle cx="6" cy="-38" r="3" fill="var(--color-ink)" />
-          <path d="M0-68L25-58L0-48L-25-58Z" fill="var(--color-road)" />
-          <Tag text={tr("زميلك · 9:00", "Classmate · 9:00")} w={tr(132, 184)} fill="#fff" x={tr(-64, -84)} y={-100} />
+          <g transform="translate(0 4) scale(1.05)"><AinFigure cap /></g>
+          <Tag text={tr("زميلك · 9:00", "Classmate · 9:00")} w={tr(132, 184)} fill="#fff" x={tr(-64, -84)} y={-108} />
         </g>
         <g className="you-go you-turn" style={on(YOU)}><Car body="var(--color-sun)" /></g>
         <g className="you-go" style={{ ...on(YOU), offsetRotate: "0deg" }}>

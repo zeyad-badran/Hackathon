@@ -126,6 +126,9 @@ describe("sharing the fare", () => {
   it("follows the team's example: 5 JD and 3 riders", () => {
     expect(studentCar(5, 3)).toEqual({ alone: 15, each: 2.5, driver: 7.5, saved: 2.5 });
     expect(sharedTaxi(5, 4)).toEqual({ each: 1.25, saved: 3.75 });
+    // Alone in the taxi, the price does not change, even when the student typed an odd one.
+    expect(sharedTaxi(5, 1)).toEqual({ each: 5, saved: 0 });
+    expect(sharedTaxi(3.12, 1).each).toBe(3.12);
   });
   it("shares always cover the total, in steps of 5 qirsh", () => {
     for (let fare = 1; fare <= 20; fare += 0.25) for (const n of [2, 3, 4]) {

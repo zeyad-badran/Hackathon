@@ -9,17 +9,17 @@ import { Traveller } from "@/components/Journey";
 import { AREAS } from "@/lib/areas";
 import { track } from "@/lib/geo";
 import { ROUTES, type LngLat } from "@/lib/routes";
-import type { AreaId, Role } from "@/lib/types";
+import type { AreaId, Gender, Role } from "@/lib/types";
 
-type Person = { name: string; role: Role; area: AreaId };
+type Person = { name: string; role: Role; gender: Gender; area: AreaId };
 const lines = (all: LngLat[][]) => ({ type: "FeatureCollection" as const, features: all.map((c) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: c } })) });
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** One trip of the light along the road, and how much of the road it covers. */
 const LAP_MS = 5000, TAIL = 0.22;
 
-const Figure = ({ role }: { role: Role }) => role === "driver"
-  ? <svg viewBox="-52 -62 104 64" className="w-20 md:w-28 drop-shadow-lg"><Traveller role="driver" /></svg>
-  : <svg viewBox="-26 -64 56 66" className="w-11 md:w-16 drop-shadow-lg"><Traveller role="rider" /></svg>;
+const Figure = ({ role, gender }: Pick<Person, "role" | "gender">) => role === "driver"
+  ? <svg viewBox="-52 -62 104 64" className="w-20 md:w-28 drop-shadow-lg"><Traveller role="driver" gender={gender} /></svg>
+  : <svg viewBox="-34 -63 64 65" className="w-14 md:w-20 drop-shadow-lg"><Traveller role="rider" gender={gender} /></svg>;
 
 type Box = { l: number; r: number; t: number; b: number };
 const GAP = 10;
@@ -152,8 +152,8 @@ export default function HomeMap({ me, mate, sure, onFail }: { me: Person; mate?:
       <div ref={holder} dir="ltr" className="h-full w-full" role="img" aria-label={tr(`خريطة تقريبية من ${AREAS[me.area].name} للجامعة، حوالي ${ROUTES[me.area].km} كيلو${mate ? `، ${sure ? "مع" : "وممكن مع"} ${mate.name} من ${AREAS[mate.area].name}` : ""}`, `Approximate map from ${AREAS[me.area].name} to the university, about ${ROUTES[me.area].km} km${mate ? `, ${sure ? "with" : "maybe with"} ${mate.name} from ${AREAS[mate.area].name}` : ""}`)} />
       {!spots && <p className="absolute inset-0 grid place-items-center text-white/75">{tr("عم نجهّز الخريطة...", "Preparing the map...")}</p>}
       {spots && createPortal(
-        <div className="home-spot">{label(mate && !other ? sure ? tr(`إنت و${mate.name}`, `You and ${mate.name}`) : tr(`إنت، وممكن ${mate.name}`, `You, maybe ${mate.name}`) : tr("إنت", "You"), me.area, "bg-sun")}<div className="relative flex items-end"><Figure role={me.role} />{mate && !other && <Figure role={mate.role} />}</div></div>, spots.mine)}
-      {spots?.theirs && mate && createPortal(<div className="home-spot">{label(sure ? mate.name : tr(`ممكن ${mate.name}`, `Maybe ${mate.name}`), mate.area, "bg-white")}<div className="relative"><Figure role={mate.role} /></div></div>, spots.theirs)}
+        <div className="home-spot">{label(mate && !other ? sure ? tr(`إنت و${mate.name}`, `You and ${mate.name}`) : tr(`إنت، وممكن ${mate.name}`, `You, maybe ${mate.name}`) : tr("إنت", "You"), me.area, "bg-sun")}<div className="relative flex items-end gap-2"><Figure {...me} />{mate && !other && <Figure {...mate} />}</div></div>, spots.mine)}
+      {spots?.theirs && mate && createPortal(<div className="home-spot">{label(sure ? mate.name : tr(`ممكن ${mate.name}`, `Maybe ${mate.name}`), mate.area, "bg-white")}<div className="relative"><Figure {...mate} /></div></div>, spots.theirs)}
       <p className="pointer-events-none absolute start-3 top-3 rounded-xl bg-ink/85 px-3 py-1.5 text-sm text-white">{noStreets ? tr("الشوارع بدها إنترنت. الطريق © OpenStreetMap", "Streets need internet. Road © OpenStreetMap") : tr("أماكن تقريبية حسب المنطقة", "Approximate places, by area")}</p>
     </div>
   );

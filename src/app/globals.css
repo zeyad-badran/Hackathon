@@ -38,14 +38,14 @@ html[data-lang-wait] body { visibility: hidden; }
 .logo-hop { transform-origin: 156px 168px; animation: hop 2.6s ease-in-out 3.8s infinite; }
 @keyframes hop { 0%, 60%, 100% { transform: none; } 8% { transform: scale(1.06, 0.92); } 26% { transform: translateY(-14px) scale(0.98, 1.03); } 42% { transform: none; } 47% { transform: scale(1.05, 0.95); } }
 /* Opening of the start page: the logo draws itself big, moves to its place, and then the text and buttons come in. */
-[data-intro] { --story: 3.3s; --logo-big: 2.5; --logo-half: 3.3rem; }
+[data-intro] { --dock: 6.25rem; --story: 3.3s; --logo-big: 2.5; --logo-half: 3.3rem; }
 @media (min-width: 64rem) { [data-intro] { --logo-big: 3.2; --logo-half: 4.5rem; } }
 @media (max-width: 22.4rem) { [data-intro] { --logo-big: 2.1; } }
 @media (max-height: 43rem) { [data-intro] { --logo-big: 1.9; } }
 [data-intro="play"] :is(.logo-top, .logo-bottom, .logo-pin) { animation-duration: 2.5s; animation-delay: 0.2s; }
 [data-intro="off"] :is(.logo-top, .logo-bottom, .logo-pin) { animation: none; }
 [data-intro="play"] .intro-logo { animation: intro-logo 0.75s cubic-bezier(0.6, 0, 0.15, 1) 2.7s backwards; }
-@keyframes intro-logo { from { transform: translateY(calc((100svh - 4.5rem) * 0.47 - clamp(1rem, 3.5svh, 3rem) - var(--logo-half))) scale(var(--logo-big)); } }
+@keyframes intro-logo { from { transform: translateY(calc((100svh - 4.5rem - var(--dock)) * 0.47 - clamp(1rem, 3.5svh, 3rem) - var(--logo-half))) scale(var(--logo-big)); } }
 [data-intro="play"] .intro-in { animation: intro-in 0.45s ease-out var(--wait, 3.1s) backwards; }
 @keyframes intro-in { from { opacity: 0; visibility: hidden; translate: 0 18px; } }
 [data-intro="play"] .intro-veil { animation: intro-veil 0.75s ease-out 2.7s backwards; }
@@ -107,6 +107,16 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .chosen .car { fill: var(--color-road); }
 .chosen .art { animation: cheer 0.5s ease-out; transform-origin: 50% 100%; }
 @keyframes cheer { 30% { transform: translateY(-7px) rotate(-5deg); } 65% { transform: rotate(3deg); } }
+.key-hop { animation: key-hop 0.32s ease-out; transform-origin: 50% 100%; }
+@keyframes key-hop { 40% { transform: translateY(-11px) rotate(-4deg); } 75% { transform: translateY(0) scale(1.05, 0.94); } }
+.letter-up { opacity: 0; animation: letter-up 0.85s cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes letter-up { from { opacity: 0; transform: translateY(16px) scale(0.5); } 25% { opacity: 1; } 65% { opacity: 1; } to { opacity: 0; transform: translateY(-76px) rotate(var(--lean)); } }
+.hail { transform-box: fill-box; transform-origin: 100% 100%; animation: hail 1.4s ease-in-out infinite; }
+@keyframes hail { 50% { transform: rotate(12deg); } }
+/* Start page: Ain drives across the two buttons, towards the campus. */
+.dock-go { animation: dock-go 6s infinite; }
+.dock-late { animation-delay: -3s; }
+@keyframes dock-go { 0% { transform: translateX(80%); animation-timing-function: ease-out; } 24% { transform: translateX(-16%); animation-timing-function: linear; } 82% { transform: translateX(-27%); animation-timing-function: ease-in; } 100% { transform: translateX(-80%); } }
 .route { stroke-dasharray: 100; animation: route 0.7s ease-out backwards; }
 @keyframes route { from { stroke-dashoffset: 100; } }
 .toggle { appearance: none; flex: none; width: 3.75rem; height: 2.25rem; border-radius: 99px; background: #8a7bb8; cursor: pointer; transition: background 0.2s; }
@@ -148,6 +158,29 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 @media (min-width: 64rem) { .home-map :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { bottom: 0; } }
 .maplibregl-ctrl-attrib { font-size: 10px; direction: ltr; color: var(--color-ink); }
 
+/* Every button that sends something: clear glass with a little violet. The text stays dark enough to read on it. */
+.glass-send {
+  color: var(--color-road-dark);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.65), rgb(169 139 255 / 0.2) 45%, rgb(106 63 209 / 0.26));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgb(106 63 209 / 0.32);
+  box-shadow: 0 8px 20px -8px rgb(106 63 209 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -6px 12px -6px rgb(169 139 255 / 0.5);
+}
+.glass-send:hover:not(:disabled) { background-color: rgb(106 63 209 / 0.12); }
+.send-dot { color: #fff; background: var(--color-road); transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.bg-ink .send-dot { color: var(--color-ink); background: #fff; }
+/* The plane moves forward a little before it goes. */
+.plane { transition: translate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.glass-send:is(:hover, :active):not(:disabled) .plane { translate: 3px 0; }
+[dir="rtl"] .glass-send:is(:hover, :active):not(:disabled) .plane { translate: -3px 0; }
+.bg-ink .glass-send {
+  color: #fff;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.26), rgb(169 139 255 / 0.22) 45%, rgb(106 63 209 / 0.5));
+  border-color: rgb(200 180 255 / 0.5);
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+@media (prefers-reduced-transparency: reduce) { .glass-send { background: var(--color-road-soft); } .bg-ink .glass-send { background: var(--color-road); } }
 /* The glass tab bar. The white tint keeps the dark labels readable over the night scene too. */
 .glass {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.56));

@@ -1,11 +1,12 @@
 "use client";
 import type { LucideIcon } from "lucide-react";
+import { AinIcon } from "@/components/Ain";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/Lang";
 import { tr } from "@/lib/lang";
 
-export type WheelCard = { I: LucideIcon; t: string; d: string; a: string; href: string };
+export type WheelCard = { I: LucideIcon | typeof AinIcon; t: string; d: string; a: string; href: string };
 /** A shorter move is a tap. */
 const TAP_PX = 6;
 const FAR_PX = 40;

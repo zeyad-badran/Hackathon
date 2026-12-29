@@ -8,7 +8,7 @@ import { Journey, Traveller } from "@/components/Journey";
 import { LangButton } from "@/components/Lang";
 import { Btn } from "@/components/ui";
 import { AREAS } from "@/lib/areas";
-import { WAITS } from "@/lib/saved";
+import { minutes, WAITS } from "@/lib/saved";
 import { useStore, type Profile } from "@/lib/store";
 import type { Gender, Role } from "@/lib/types";
 
@@ -122,7 +122,7 @@ function Steps() {
 
             {q === "wait" && <div className="grid grid-cols-2 gap-3">
               {WAITS.map((w) => <Tile key={w} on={p.wait === w} onClick={() => setP({ ...p, wait: p.wait === w ? undefined : w })} className="py-4">
-                <svg viewBox="-26 -26 52 52" className="art size-20" aria-hidden><circle r="24" fill="#fff" /><circle r="10" fill="none" stroke="var(--color-mint)" strokeWidth="20" pathLength={60} strokeDasharray={`${w} 60`} transform="rotate(-90)" /><path d="M0 0V-17" stroke="var(--color-ink)" strokeWidth="3.5" strokeLinecap="round" /><path d="M0 0V-17" stroke="var(--color-ink)" strokeWidth="3.5" strokeLinecap="round" transform={`rotate(${w * 6})`} /></svg>{w}{tr(" دقيقة", " min")}</Tile>)}
+                <svg viewBox="-26 -26 52 52" className="art size-20" aria-hidden><circle r="24" fill="#fff" /><circle r="10" fill="none" stroke="var(--color-mint)" strokeWidth="20" pathLength={60} strokeDasharray={`${w} 60`} transform="rotate(-90)" /><path d="M0 0V-17" stroke="var(--color-ink)" strokeWidth="3.5" strokeLinecap="round" /><path d="M0 0V-17" stroke="var(--color-ink)" strokeWidth="3.5" strokeLinecap="round" transform={`rotate(${w * 6})`} /></svg>{minutes(w)}</Tile>)}
             </div>}
           </div>
           {tried && !done[q] && <p id="miss" role="alert" className="mt-3 font-bold text-[#ffc2b5]">{q === "name" ? tr("اكتب اسمك عشان نكمّل.", "Write your name to continue.") : tr("اختار وحدة عشان نكمّل.", "Choose one to continue.")}</p>}

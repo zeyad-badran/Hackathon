@@ -32,7 +32,23 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 - Send a photo of a university card to Gemini or to any server. The card is read on the device in `src/lib/readCard.ts`, and the photo and the number are never saved.
 - Say that the card check proves someone is a student. It is a first check.
 - Present demo students as real users.
-- Add payments, prices or fare sharing, live GPS tracking or real student-to-student chat. The simulated chat in `src/app/chat/` is allowed: it opens only after acceptance, says that it is a simulation, and stays on the device.
+- Hold, move or take a share of money inside the app.
+- Add live GPS tracking or real student-to-student chat. The simulated chat in `src/app/chat/` is allowed: it opens only after acceptance, says that it is a simulation, and stays on the device.
+
+## Money
+
+- Sharing the fare is a main feature. All sums are in `src/lib/fare.ts`. Do not write a price anywhere else, except the example on the start page.
+- Student driver: each rider pays half of the usual fare, and the driver gets the sum. Example: 5 JD and 3 riders = 15, half is 7.50 for the driver, 2.50 from each rider.
+- No student driver: up to 4 students share one taxi from a licensed app and split one fare (`/taxi`).
+- The app only calculates. Students pay each other by cash or CliQ. Usual fares are our estimates, and the screen says so.
+- Call the driver's money "مساهمة بالبنزين", never "ربح". A real launch needs approval from the LTRC.
+
+## Character
+
+- His name is عين (Ain in English). He is the letter ع with a road for a body. The pictures are in `public/ain/`, and `src/components/Ain.tsx` shows them.
+- Each moment has its own picture: hello (main look, graduation cap), assistant and thinking (sunglasses and headphones, always on lime), card, reading, schedule, loading, waiting, match, empty, guide (meeting point), driver (the ride), code, done, sorry, nashmi (shemagh), pay (coin), taxi (taxi sign).
+- Do not use one picture for a different moment.
+- When you add a picture, add its name to `AinPose` and to the list in `public/sw.js`.
 
 ## Web and app
 

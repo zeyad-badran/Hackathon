@@ -50,3 +50,10 @@ describe("English chat", () => {
     expect(r).toContain(a); expect(r).not.toMatch(ARABIC);
   });
 });
+
+describe("fares in English", () => {
+  it("answers money questions in English with the same numbers", () => {
+    const r = withLang("en", () => localReply("How much do I pay for a taxi?", { area: "shafa", role: "rider", gender: "m", sameGenderOnly: false, week: {}, fare: 5 }, "Zaid"));
+    expect(r.text).toContain("2.50 JD"); expect(r.text).toContain("1.25 JD"); expect(r.text).not.toMatch(/[\u0621-\u064a]/);
+  });
+});

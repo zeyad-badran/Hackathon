@@ -1,13 +1,13 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { Bot, CalendarDays, ChartColumn, ChevronDown, IdCard, LayoutGrid, Menu, QrCode, Sparkles, TableProperties, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { Bot, CalendarDays, CarTaxiFront, ChartColumn, ChevronDown, HandCoins, IdCard, LayoutGrid, Menu, QrCode, Sparkles, TableProperties, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { LangButton } from "@/components/Lang";
 import { useEffect, useRef, useState } from "react";
 
 const SECTIONS = () => [["#services", tr("شو بتعمل؟", "What it does")], ["#how", tr("كيف بتزبط؟", "How it works")], ["#safe", tr("الأمان", "Safety")]];
 const GROUPS = (): { t: string; links: [string, string, LucideIcon][] }[] => [
-  { t: tr("المشوار", "Trip"), links: [["/matches", tr("زملاء من منطقتك", "Students from your area"), Users], ["/trips", tr("مشاويري", "My trips"), CalendarDays], ["/assistant", tr("المساعد", "Assistant"), Bot]] },
+  { t: tr("المشوار", "Trip"), links: [["/matches", tr("زملاء من منطقتك", "Students from your area"), Users], ["/trips", tr("مشاويري", "My trips"), CalendarDays], ["/assistant", tr("اسأل عين", "Ask Ain"), Bot], ["/cost", tr("حاسبة الأجرة", "Fare calculator"), HandCoins], ["/taxi", tr("تكسي مشترك", "Shared taxi"), CarTaxiFront]] },
   { t: tr("حسابك", "Your account"), links: [["/schedule", tr("جدولك", "Your schedule"), TableProperties], ["/verify", tr("بطاقة الجامعة", "University card"), IdCard], ["/me", tr("حسابي", "My account"), UserRound]] },
   { t: tr("جرّب", "Try it"), links: [["/demo", tr("تجربة جاهزة", "Ready-made demo"), Sparkles], ["/qr", tr("على تلفونك", "On your phone"), QrCode]] },
   { t: tr("للجامعة", "For the university"), links: [["/impact", tr("لوحة الجامعة", "University dashboard"), ChartColumn]] },

@@ -1,9 +1,10 @@
+import { sharedTaxi, studentCar } from "@/lib/fare";
 import { calendarFile } from "@/lib/ics";
 import { impact } from "@/lib/impact";
 import { savedMinutes, savedText } from "@/lib/saved";
 import { checkCard, passed, skeleton } from "@/lib/card";
 import { describe, expect, it } from "vitest";
-import { areaScore, findMatches, gapScore, matchOne, type Query } from "@/lib/matching";
+import { areaScore, findMatches, findTaxiGroup, gapScore, matchOne, type Query } from "@/lib/matching";
 import { DEMO_CLASSES, SEED } from "@/lib/seed";
 import { fmt, nextDay, weekFromClasses } from "@/lib/time";
 import { localReply, parseRequest, runFind } from "@/lib/localAgent";
@@ -118,5 +119,31 @@ describe("extra features", () => {
     expect(r.matched).toBeLessThanOrEqual(r.riders);
     expect(r.table.every((t) => t.cells.every((c) => c.alone <= c.riders))).toBe(true);
     expect(r.table.flatMap((t) => t.cells).reduce((n, c) => n + c.riders, 0)).toBe(SEED.filter((s) => s.role === "rider" && s.week.sun).length);
+  });
+});
+
+describe("sharing the fare", () => {
+  it("follows the team's example: 5 JD and 3 riders", () => {
+    expect(studentCar(5, 3)).toEqual({ alone: 15, each: 2.5, driver: 7.5, saved: 2.5 });
+    expect(sharedTaxi(5, 4)).toEqual({ each: 1.25, saved: 3.75 });
+  });
+  it("shares always cover the total, in steps of 5 qirsh", () => {
+    for (let fare = 1; fare <= 20; fare += 0.25) for (const n of [2, 3, 4]) {
+      const { each } = sharedTaxi(fare, n);
+      expect(each * n).toBeGreaterThanOrEqual(fare - 1e-9);
+      expect(Math.abs(each * 20 - Math.round(each * 20))).toBeLessThan(1e-6);
+      expect(studentCar(fare, n).each).toBeGreaterThanOrEqual(fare / 2 - 1e-9);
+    }
+  });
+  it("finds a taxi group of riders from the same area with close times", () => {
+    const g = findTaxiGroup(q(), "sun", SEED);
+    expect(g.length).toBeLessThanOrEqual(3);
+    expect(g.every((x) => x.student.role === "rider" && x.student.area === "shafa" && x.gap <= 30)).toBe(true);
+    console.log("groups", (["sun", "mon", "tue", "wed", "thu"] as const).map((d) => findTaxiGroup(q(), d, SEED).length).join(","));
+  });
+  it("answers money questions with the same numbers", () => {
+    const r = localReply("قديش بدفع لو رحت مع حدا؟", q({ fare: 5 }), "زيد");
+    expect(r.text).toContain("2.50"); expect(r.text).toContain("1.25"); expect(r.matches).toEqual([]);
+    expect(parseRequest("اكتبلي رسالة لأحسن زميل").cost).toBe(false);
   });
 });

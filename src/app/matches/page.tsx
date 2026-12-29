@@ -2,6 +2,7 @@
 import { tr } from "@/lib/lang";
 import Link from "next/link";
 import { useState } from "react";
+import { Ain } from "@/components/Ain";
 import { Btn, Card, ChatBtn, Chip, DemoTag, LinkBtn, MatchCard, Screen } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { DAY_NAMES } from "@/lib/time";
@@ -25,8 +26,8 @@ export default function Matches() {
         {list.slice(0, 10).map((m) => { const st = state(m.student.id); return (
           <MatchCard key={m.student.id} m={m} action={<div className="flex gap-2">{st === "accepted" ? <LinkBtn href={`/trip/${m.student.id}`} className="min-w-0">{tr("افتح المشوار", "Open trip")}</LinkBtn> : <Btn className="min-w-0" disabled={!!st || !m.goodDays.length} onClick={() => s.ask(m.student.id, m.goodDays)}>{st ? tr("بنستنى الرد...", "Waiting for an answer...") : m.goodDays.length ? tr("اطلب تواصل", "Send request") : tr("الأوقات مش قريبة كفاية", "Times are too far apart")}</Btn>}{m.goodDays.length > 0 && <ChatBtn id={m.student.id} name={m.student.name} />}</div>} />
         ); })}
-        {!list.length && <Card className="text-center lg:col-span-2"><b className="text-xl">{tr("لسا ما في زملاء بنفس دوامك بمنطقتك", "No students with your hours in your area yet")}</b><p className="mt-1 text-muted">{tr("بنبلّش بكم منطقة قريبة من الجامعة، وكل طالب جديد بزيد فرصتك.", "We are starting with a few areas near the university. Every new student improves your chances.")}</p>
-          <div className="mx-auto mt-4 grid max-w-sm gap-2">{(day || near) && <Btn onClick={() => { setDay(null); setNear(false); }}>{tr("شيل الفلتر", "Clear filters")}</Btn>}{s.flex !== 60 && <Btn kind="soft" onClick={() => s.setFlex(60)}>{tr("وسّع الوقت لساعة", "Widen the time to 1 hour")}</Btn>}{s.notify ? <p role="status" className="rounded-2xl bg-sun-soft p-3 text-sm font-bold">{tr("سجلنا طلبك على هالجهاز. الإشعار نفسه لسا مش مبني.", "We saved your request on this device. The notification itself is not built yet.")}</p> : <Btn kind="soft" onClick={s.setNotify}>{tr("بلّغني لما ينضم حدا", "Tell me when someone joins")}</Btn>}</div><Link href="/setup" className="mt-2 inline-block min-h-11 font-bold text-road underline underline-offset-4">{tr("عدّل بياناتي", "Edit my details")}</Link></Card>}
+        {!list.length && <Card className="text-center lg:col-span-2"><Ain pose="empty" size={170} className="mx-auto" /><b className="text-xl">{tr("لسا ما في زملاء بنفس دوامك بمنطقتك", "No students with your hours in your area yet")}</b><p className="mt-1 text-muted">{tr("بنبلّش بكم منطقة قريبة من الجامعة، وكل طالب جديد بزيد فرصتك.", "We are starting with a few areas near the university. Every new student improves your chances.")}</p>
+          <div className="mx-auto mt-4 grid max-w-sm gap-2">{(day || near) && <Btn onClick={() => { setDay(null); setNear(false); }}>{tr("شيل الفلتر", "Clear filters")}</Btn>}{s.flex !== 60 && <Btn kind="soft" onClick={() => s.setFlex(60)}>{tr("وسّع الوقت لساعة", "Widen the time to 1 hour")}</Btn>}{s.profile?.role === "rider" && <LinkBtn href="/taxi" kind="soft">{tr("جرّب تكسي مشترك", "Try a shared taxi")}</LinkBtn>}{s.notify ? <p role="status" className="rounded-2xl bg-sun-soft p-3 text-sm font-bold">{tr("سجلنا طلبك على هالجهاز. الإشعار نفسه لسا مش مبني.", "We saved your request on this device. The notification itself is not built yet.")}</p> : <Btn kind="soft" onClick={s.setNotify}>{tr("بلّغني لما ينضم حدا", "Tell me when someone joins")}</Btn>}</div><Link href="/setup" className="mt-2 inline-block min-h-11 font-bold text-road underline underline-offset-4">{tr("عدّل بياناتي", "Edit my details")}</Link></Card>}
       </div>
     </Screen>
   );

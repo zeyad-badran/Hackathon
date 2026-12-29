@@ -4,7 +4,9 @@ import { Bot, CalendarDays, ChartColumn, HandCoins, IdCard, KeyRound, MapPin, Ta
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Ain } from "@/components/Ain";
 import { CardWheel } from "@/components/CardWheel";
+import { CarSum } from "@/components/Cost";
 import { DemoQr } from "@/components/DemoQr";
 import { HeroMap } from "@/components/HeroMap";
 import { LogoRoad } from "@/components/LogoRoad";
@@ -14,6 +16,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SurveyChart } from "@/components/SurveyChart";
 import { Btn, LinkBtn } from "@/components/ui";
 import { AREAS, AREA_IDS } from "@/lib/areas";
+import { jd, sharedTaxi } from "@/lib/fare";
 import { useStore } from "@/lib/store";
 
 const STEPS = () => [
@@ -24,7 +27,7 @@ const STEPS = () => [
 const SAFE = () => [
   { I: UserRoundCheck, t: tr("للطلاب بس", "Students only"), d: tr("ما حدا بشوف الزملاء قبل فحص البطاقة.", "Nobody sees other students before a card check.") },
   { I: MapPin, t: tr("نقطة لقاء عامة", "A public meeting point"), d: tr("بنعرض اسم المنطقة، مش عنوان بيتك.", "We show the area name, not your home address.") },
-  { I: HandCoins, t: tr("زمالة، مش توصيل بأجرة", "Classmates, not a paid ride"), d: tr("ما في دفع ولا أسعار جوا التطبيق.", "No payments or prices in the app.") },
+  { I: HandCoins, t: tr("السعر معروف قبل الطلعة", "You know the price first"), d: tr("بتدفعوا لبعض كاش أو كليك. التطبيق ما بياخد نسبة.", "You pay each other by cash or CliQ. The app takes no share.") },
   { I: KeyRound, t: tr("رمز قبل ما تطلع", "A code before you get in"), d: tr("بأكد إنك طالع مع الشخص الصح.", "It confirms that you're with the right person.") },
 ];
 
@@ -32,7 +35,7 @@ const SERVICES = () => [
   { I: Users, t: tr("زملاء من منطقتك", "Students from your area"), d: tr("بنرتبلك الطلاب حسب المنطقة والدوام، وبنحكيلك ليش كل واحد بناسبك.", "We sort students by area and class times, and tell you why each one fits."), a: tr("شوف الزملاء", "See students"), href: "/matches" },
   { I: CalendarDays, t: tr("خطة الأسبوع", "Your week, planned"), d: tr("زميل لكل يوم، واحتياط جاهز إذا حدا اعتذر.", "A classmate for each day, and a backup ready if someone cancels."), a: tr("افتح مشاويرك", "Open your trips"), href: "/trips" },
   { I: TableProperties, t: tr("جدولك بصورة", "Your schedule from a photo"), d: tr("صوّر جدولك وأكّد الأوقات، أو حطها بإيدك بكم كبسة.", "Take a photo and confirm the times, or add them yourself with a few taps."), a: tr("حط جدولك", "Add your schedule"), href: "/schedule" },
-  { I: Bot, t: tr("المساعد", "Assistant"), d: tr("احكيله وين ساكن وإيمتى دوامك، وهو بدوّر معك على زميل.", "Say where you live and when your classes are. It looks for a match with you."), a: tr("اسأل المساعد", "Ask the assistant"), href: "/assistant" },
+  { I: Bot, t: tr("المساعد عين", "Ain, your assistant"), d: tr("احكيله وين ساكن وإيمتى دوامك، وهو بدوّر معك على زميل.", "Say where you live and when your classes are. He looks for a match with you."), a: tr("اسأل عين", "Ask Ain"), href: "/assistant" },
   { I: IdCard, t: tr("فحص البطاقة", "Card check"), d: tr("أول خطوة للأمان. الصورة بتنقرأ على جهازك وما بتنحفظ.", "The first step for safety. The photo is read on your device and is not saved."), a: tr("افحص بطاقتك", "Check your card"), href: "/verify" },
   { I: ChartColumn, t: tr("لوحة الجامعة", "University dashboard"), d: tr("أرقام بدون أسماء، بتفرجي الجامعة وين الطلاب محتاجين مواصلات.", "Numbers without names that show the university where students need transport."), a: tr("افتح اللوحة", "Open the dashboard"), href: "/impact" },
 ];
@@ -91,9 +94,17 @@ export default function Welcome() {
         </ol>
       </section>
 
+      <section id="fare" className="mx-auto max-w-md scroll-mt-20 px-6 pb-14 lg:max-w-6xl lg:px-8 lg:pb-20">
+        <h2 className="text-2xl font-extrabold lg:text-3xl">{tr("الراكب بدفع النص، والسائق بخف عليه البنزين", "Riders pay half, and the driver gets help with fuel")}</h2>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:gap-6">
+          <div className="rounded-3xl bg-sun p-6 lg:p-8"><Ain pose="pay" size={130} /><h3 className="mt-2 text-xl font-extrabold">{tr("زميلك معه سيارة", "Your classmate has a car")}</h3><p className="mb-3">{tr("مثال: الأجرة لحالك 5 دنانير، وطلعتوا 3 ركاب.", "Example: the fare alone is 5 JD, and 3 riders go together.")}</p><div className="rounded-2xl bg-white px-4 py-1"><CarSum fare={5} riders={3} /></div></div>
+          <div className="flex flex-col rounded-3xl bg-ink p-6 text-white lg:p-8"><Ain pose="taxi" size={130} /><h3 className="mt-2 text-xl font-extrabold">{tr("ما في حدا معه سيارة؟", "Nobody has a car?")}</h3><p className="text-white/80">{tr("بنجمعك مع طلاب من منطقتك. واحد بطلب تكسي من تطبيق مرخّص، وبتقسموا الأجرة.", "We group you with students from your area. One of you orders a taxi in a licensed app, and you split the fare.")}</p><p className="mt-auto pt-6"><b className="block text-4xl font-extrabold text-sun">{jd(sharedTaxi(5, 4).each)}</b>{tr("للواحد، إذا كنتوا 4 والأجرة 5 دنانير.", "each, if there are 4 of you and the fare is 5 JD.")}</p></div>
+        </div>
+      </section>
+
       <section id="safe" className="mx-auto max-w-md scroll-mt-24 px-6 pb-14 lg:max-w-6xl lg:px-8 lg:pb-20">
         <div className="rounded-3xl bg-road-soft p-6 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-10 lg:p-10">
-          <h2 className="text-2xl font-extrabold lg:text-3xl">{tr("مين اللي بالسيارة معك؟", "Who is in the car with you?")}</h2>
+          <div><h2 className="text-2xl font-extrabold lg:text-3xl">{tr("مين اللي بالسيارة معك؟", "Who is in the car with you?")}</h2><Ain pose="nashmi" size={220} className="mx-auto mt-4 lg:mx-0" /></div>
           <ul className="mt-6 grid gap-5 lg:mt-0">{SAFE().map(({ I, t, d }) => <li key={t} className="reveal flex gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-road text-white"><I size={24} /></span><div><h3 className="text-lg font-extrabold">{t}</h3><p className="text-muted">{d}</p></div></li>)}</ul>
         </div>
       </section>

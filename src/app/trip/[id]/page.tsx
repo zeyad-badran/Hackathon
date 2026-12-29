@@ -3,7 +3,7 @@ import { CalendarPlus, Check, Phone, Share2, ShieldAlert } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar, Btn, Card, Chip, LinkBtn, Report, Screen } from "@/components/ui";
+import { Avatar, Btn, Card, ChatBtn, Chip, LinkBtn, Report, Screen } from "@/components/ui";
 import { AREAS, MEETING_POINTS } from "@/lib/areas";
 import { calendarFile } from "@/lib/ics";
 import { pickupTime } from "@/lib/pickup";
@@ -129,7 +129,7 @@ export default function TripPage() {
       {stage === "ready" && <div className="mt-4 grid gap-3">
         <Btn kind="sun" onClick={() => setStage("coming")}>شوف المشوار 3D</Btn>
         <Card>
-          <div className="flex items-center gap-3"><Avatar name={mate.name} /><div className="grow"><b className="block text-lg">{mate.name}</b><span className="text-sm text-muted">{mate.role === "driver" ? by(mate, "السائق", "السائقة") : by(mate, "الراكب", "الراكبة")} · رقم التواصل بظهر هون بالنسخة الحقيقية</span></div></div>
+          <div className="flex items-center gap-3"><Avatar name={mate.name} /><div className="grow"><b className="block text-lg">{mate.name}</b><span className="text-sm text-muted">{mate.role === "driver" ? by(mate, "السائق", "السائقة") : by(mate, "الراكب", "الراكبة")}</span></div><ChatBtn id={id} name={mate.name} /></div>
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4"><div><dt className="text-sm text-muted">الطلعة</dt><dd className="text-2xl font-extrabold">{fmt(pickup)}</dd></div><div><dt className="text-sm text-muted">الوصول تقريباً</dt><dd className="text-2xl font-extrabold">{fmt(arrive)}</dd></div></dl>
           <p className="mt-2 text-sm text-muted">حسبنا 20 دقيقة زيادة للأزمة والمشي للقاعة.{s.pledge ? ` ووعدت تستنى لحد ${s.pledge.minutes} ${s.pledge.minutes > 10 ? "دقيقة" : "دقايق"} إذا تأخر الثاني.` : ""}</p>
           <Btn kind="soft" className="mt-3" onClick={saveCalendar}><CalendarPlus size={19} />ضيف أيامكم على التقويم</Btn>

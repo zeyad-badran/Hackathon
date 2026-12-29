@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, Bot, CalendarDays, ChevronDown, House, Moon, UserRound, Users } from "lucide-react";
+import { ArrowRight, Bot, CalendarDays, ChevronDown, House, MessageCircle, Moon, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -24,6 +24,11 @@ export const Btn = ({ kind = "main", className = "", ...p }: React.ComponentProp
 );
 export const LinkBtn = ({ kind = "main", className = "", ...p }: React.ComponentProps<typeof Link> & { kind?: Kind }) => (
   <Link {...p} className={`${base} ${kinds[kind]} ${className}`} />
+);
+
+/** Sits next to the main action. The chat itself opens after the other student accepts. */
+export const ChatBtn = ({ id, name }: { id: string; name: string }) => (
+  <LinkBtn href={`/chat/${id}`} kind="soft" aria-label={`دردشة مع ${name}`} className="!w-auto shrink-0 !px-4 !text-road"><MessageCircle size={20} />دردشة</LinkBtn>
 );
 
 export const Chip = ({ on, className = "", ...p }: React.ComponentProps<"button"> & { on?: boolean }) => (
@@ -120,6 +125,31 @@ const NAV = [
   { href: "/me", label: "حسابي", Icon: UserRound },
 ];
 
+/** The tab that was open before, so the highlight slides from it to the new one. */
+let lastTab = -1;
+
+/** The floating glass bar on phones and tablets. */
+function TabBar({ path }: { path: string }) {
+  const now = NAV.findIndex((n) => n.href === path);
+  const [at, setAt] = useState(lastTab < 0 ? now : lastTab);
+  useEffect(() => {
+    lastTab = now;
+    const id = requestAnimationFrame(() => setAt(now));
+    return () => cancelAnimationFrame(id);
+  }, [now]);
+  return (
+    <nav aria-label="التنقل" className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] lg:hidden">
+      <ul className="glass pointer-events-auto relative mx-auto flex max-w-md rounded-[1.75rem] p-1.5">
+        {at >= 0 && <li aria-hidden role="presentation" className="glass-tab absolute inset-y-1.5 start-1.5 rounded-[1.375rem] bg-sun" style={{ width: "calc((100% - .75rem) / 5)", transform: `translateX(${at * -100}%)` }} />}
+        {NAV.map(({ href, label, Icon }) => {
+          const on = path === href;
+          return <li key={href} className="relative grow basis-0"><Link href={href} aria-current={on ? "page" : undefined} className={`flex h-14 flex-col items-center justify-center gap-1 rounded-[1.375rem] text-xs font-bold text-ink transition active:scale-95 ${on ? "" : "hover:bg-white/40"}`}><Icon size={22} strokeWidth={on ? 2.5 : 2} />{label}</Link></li>;
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 const PATIENCE = [5, 10, 15];
 /** Asked once, before the first request. Keeping to the time was the top worry in our survey. */
 function PromiseSheet() {
@@ -159,8 +189,8 @@ export function Report({ id, name, onDone }: { id: string; name: string; onDone:
 const WIDTH = { form: "lg:max-w-xl", read: "lg:max-w-3xl", wide: "lg:max-w-6xl" };
 
 /** The page frame. Phones get tabs at the bottom, large screens get a side menu. */
-export function Screen({ title, back, nav = true, needs = "schedule", width = "wide", children }: {
-  title: string; back?: string; nav?: boolean; needs?: "nothing" | "profile" | "card" | "schedule"; width?: keyof typeof WIDTH; children: React.ReactNode;
+export function Screen({ title, back, nav = true, needs = "schedule", width = "wide", foot, children }: {
+  title: string; back?: string; nav?: boolean; needs?: "nothing" | "profile" | "card" | "schedule"; width?: keyof typeof WIDTH; /** Fills the full width under the page content. */ foot?: React.ReactNode; children: React.ReactNode;
 }) {
   const s = useStore();
   const router = useRouter();
@@ -182,25 +212,19 @@ export function Screen({ title, back, nav = true, needs = "schedule", width = "w
           <div className="mt-auto grid gap-3"><InstallApp className="bg-white/10 text-white" /><p className="px-2 text-sm text-white/65">نسخة تجريبية. الزملاء والمشاوير محاكاة.</p></div>
         </aside>
       )}
-      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col ${WIDTH[width]}`}>
+      <div className="min-w-0">
+      <div className={`mx-auto flex w-full max-w-md flex-col ${foot ? "" : "min-h-dvh"} ${WIDTH[width]}`}>
         <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-page/95 px-4 backdrop-blur lg:h-20 lg:px-8">
           {back ? <Link href={back} aria-label="رجوع" className="-ms-2 grid size-11 place-items-center"><ArrowRight size={22} /></Link>
             : <img src="/brand/logo-mark.svg" alt="عطريقك" width={38} height={38} className={side ? "lg:hidden" : ""} />}
           <h1 className="grow text-xl font-extrabold lg:text-2xl">{title}</h1>
         </header>
-        <main className={`grow px-4 lg:px-8 lg:pb-12 ${nav ? "pb-28" : "pb-8"}`}>{show ? children : <p className="py-20 text-center text-muted">لحظة...</p>}</main>
+        <main className={`grow px-4 lg:px-8 lg:pb-12 ${nav && !foot ? "pb-28" : "pb-8"}`}>{show ? children : <p className="py-20 text-center text-muted">لحظة...</p>}</main>
+      </div>
+      {show && foot}
       </div>
       <PromiseSheet />
-      {nav && (
-        <nav aria-label="التنقل" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <ul className="mx-auto flex max-w-md">
-            {NAV.map(({ href, label, Icon }) => {
-              const on = path === href;
-              return <li key={href} className="grow basis-0"><Link href={href} aria-current={on ? "page" : undefined} className={`flex h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${on ? "text-road" : "text-muted"}`}><Icon size={22} strokeWidth={on ? 2.6 : 2} />{label}</Link></li>;
-            })}
-          </ul>
-        </nav>
-      )}
+      {nav && <TabBar path={path} />}
     </div>
   );
 }

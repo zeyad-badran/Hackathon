@@ -48,9 +48,9 @@ export default function Assistant() {
           </div>
         ))}
         {busy && <p role="status" className="justify-self-end rounded-3xl bg-white px-4 py-2.5 text-muted">عم بدوّر...</p>}
-        <div ref={end} className="scroll-mb-40" />
+        <div ref={end} className="scroll-mb-48" />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-page px-4 py-3 lg:bottom-0 lg:start-[17rem] lg:pb-6">
+      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-page from-80% to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 lg:start-[17rem] lg:pb-6">
         <div className="mx-auto flex max-w-[calc(28rem-2rem)] gap-2 lg:max-w-[44rem]"><input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} aria-label="اكتب للمساعد" placeholder="اكتب هون..." className="h-12 min-w-0 grow rounded-2xl border border-line bg-white px-4" /><button aria-label="إرسال" disabled={!text.trim() || busy} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-road text-white disabled:opacity-45"><ArrowUp /></button></div>
       </form>
     </Screen>

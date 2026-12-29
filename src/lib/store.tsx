@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { MEETING_POINTS } from "./areas";
+import type { ChatMsg } from "./chat";
 import { findMatches, type Query } from "./matching";
 import { DEMO_CLASSES, SEED } from "./seed";
 import { weekFromClasses } from "./time";
@@ -26,15 +27,19 @@ type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem
   /** Set once: the student promises to be on time and says how long they will wait. */
   pledge: { minutes: number } | null;
   blocked: string[];
+  /** Messages by student. They stay on this device. */
+  chats: Record<string, ChatMsg[]>;
   /** Asked to hear about new students. */
   notify: boolean;
 };
 type Ask = { studentId: string; days: Day[] };
 
-const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], notify: false };
+const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], chats: {}, notify: false };
 const KEY = "3atareeqak-v1";
 /** Demo students answer after two seconds. */
 const ANSWER_MS = 2000;
+
+const without = (chats: Data["chats"], id: string) => Object.fromEntries(Object.entries(chats).filter(([k]) => k !== id));
 
 type Store = Data & {
   ready: boolean;
@@ -52,6 +57,7 @@ type Store = Data & {
   setFlex: (f: Data["flex"]) => void;
   block: (studentId: string) => void;
   unblock: (studentId: string) => void;
+  say: (studentId: string, m: ChatMsg) => void;
   setNotify: () => void;
   updateTrip: (studentId: string, patch: Partial<Trip>) => void;
   removeTrip: (studentId: string) => void;
@@ -110,17 +116,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setQueue([]);
     },
     setFlex: (flex) => setData((d) => ({ ...d, flex })),
-    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id) })),
+    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id), chats: without(d.chats, id) })),
     unblock: (id) => setData((d) => ({ ...d, blocked: d.blocked.filter((x) => x !== id) })),
+    say: (id, m) => setData((d) => ({ ...d, chats: { ...d.chats, [id]: [...(d.chats[id] ?? []), m] } })),
     setNotify: () => setData((d) => ({ ...d, notify: true })),
     // A new name needs a new card check.
     // Changing the profile or the schedule changes the matches, so old trips no longer fit.
-    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 }) ? d.trips : [] })),
+    setProfile: (profile) => setData((d) => {
+      const same = !!d.profile && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 });
+      return { ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: same ? d.trips : [], chats: same ? d.chats : {} };
+    }),
     setCard: (card) => setData((d) => ({ ...d, card })),
-    setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [] })),
+    setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [], chats: {} })),
     confirm: () => setData((d) => ({ ...d, confirmed: true })),
     updateTrip: (id, patch) => setData((d) => ({ ...d, trips: d.trips.map((t) => (t.studentId === id ? { ...t, ...patch } : t)) })),
-    removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id) })),
+    removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id), chats: without(d.chats, id) })),
     tryDemo: () => setData({ ...EMPTY, profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false, wait: 20 }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
     reset: () => setData(EMPTY),
   };

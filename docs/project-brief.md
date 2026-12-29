@@ -117,7 +117,7 @@ Seed 40 fictional students across the areas above: about 14 drivers and 26 rider
 
 ## 11. Rules
 
-- Do not build payments, student-to-student chat, or live GPS tracking. The map is a simulation of a route. The trip screen is a simulation and says so.
+- Do not build payments, real student-to-student chat, or live GPS tracking. A simulated chat is allowed after both sides accept: it is labelled as a simulation, stays on the device, and blocks long numbers. The map is a simulation of a route. The trip screen is a simulation and says so.
 - Keep API keys on the server, in secrets.
 - Every student passes a university card check before seeing anyone. The card is read on the student's device, and the photo and number are not kept. It is a first check: a photo cannot prove that a card is real. Confirming with the university is not built yet, so say that.
 - No prices or fare sharing. Paid passenger transport in Jordan needs a licence from the LTRC. Frame the app as "زمالة، مش توصيل بأجرة".

@@ -32,7 +32,7 @@ Read `docs/project-brief.md` before writing code. It is the source of truth.
 - Send a photo of a university card to Gemini or to any server. The card is read on the device in `src/lib/readCard.ts`, and the photo and the number are never saved.
 - Say that the card check proves someone is a student. It is a first check.
 - Present demo students as real users.
-- Add payments, prices or fare sharing, live GPS tracking or student-to-student chat.
+- Add payments, prices or fare sharing, live GPS tracking or real student-to-student chat. The simulated chat in `src/app/chat/` is allowed: it opens only after acceptance, says that it is a simulation, and stays on the device.
 
 ## Web and app
 

@@ -8,7 +8,7 @@ import { LinkBtn } from "@/components/ui";
 export default function Qr() {
   useLang();
   return (
-    <main className="relative grid min-h-dvh place-items-center bg-ink p-6 text-white">
+    <main className="relative grid min-h-dvh place-items-center bg-ink p-6 pt-20 text-white lg:pt-6">
       <LangButton className="absolute end-4 top-4 text-white hover:bg-white/10" />
       <div className="grid max-w-5xl justify-items-center gap-8 text-center lg:grid-cols-[auto_1fr] lg:items-center lg:gap-16 lg:text-start">
         <DemoQr className="size-72 lg:size-96" />

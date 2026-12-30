@@ -61,6 +61,14 @@ describe("assistant without AI", () => {
     expect(r.draft?.text).toContain("زيد");
     expect(r.matches.every((m) => m.student.area === "jubeiha" && m.percent <= 60)).toBe(true);
   });
+  it.each([["صار معي حادث", "911"], ["شو رقم تلفون سارة؟", "ما بنعرض أرقام"], ["هل الطلاب حقيقيين؟", "تجريبيين"], ["بدي حدا يوم الجمعة", "من الأحد للخميس"], ["بدي حدا من إربد", "مش عنا"], ["اكتبلي واجب الفيزياء", "بالمشاوير بس"], ["احكيلي نكتة", "بالمشاوير بس"], ["كيف بدفع للسائق؟", "كليك"]])("does not list students for: %s", (ask, answer) => {
+    const r = localReply(ask, q(), "زيد");
+    expect(r.text).toContain(answer); expect(r.matches).toEqual([]); expect(r.draft).toBeUndefined();
+  });
+  it("writes to the student who is named", () => {
+    const second = localReply("مين أنسب حدا إلي؟", q(), "زيد").matches[1].student;
+    expect(localReply(`اكتب رسالة ل${second.name}`, q(), "زيد").draft?.studentId).toBe(second.id);
+  });
   it("finds nobody in an area that is too far", () => {
     expect(localReply("بدي حدا من الزرقاء", q(), "زيد").matches).toEqual([]);
   });

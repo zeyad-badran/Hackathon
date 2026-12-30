@@ -40,6 +40,24 @@ export function parseRequest(message: string) {
   return { area, days, time, sameGender, draft, cost, taxi };
 }
 
+/** Questions with one fixed, safe answer. They never list students. */
+export function fixedReply(message: string): string | undefined {
+  const t = norm(message);
+  if (/(حادث|طوارئ|اسعاف|شرطه|خطر|بتحرش|تحرش|بلاحقني|\baccident\b|\bemergency\b|\bambulance\b|\bpolice\b|\bdanger\b|\bharass)/.test(t))
+    return tr("إذا في خطر أو حادث، اتصل بالطوارئ 911 هلأ. بعدها احكي مع حدا قريب منك.", "If you are in danger or had an accident, call 911 now. Then tell someone close to you.");
+}
+
+/** More fixed answers, for when the AI is not there. */
+function plainReply(message: string): string | undefined {
+  const t = norm(message);
+  if (/(حقيقي|وهمي|تجريبي|\breal\b|\bfake\b|\bdemo\b)/.test(t)) return tr("لا، هدول طلاب تجريبيين عشان نعرض الفكرة.", "No, these are demo students, to show how the app works.");
+  if (/(رقم|تلفون|موبايل|عنوان|وين ساكن|\bphone\b|\bnumber\b|\baddress\b)/.test(t)) return tr("ما بنعرض أرقام ولا عناوين. لما يوافق الزميل بتفتح الدردشة بينكم.", "We never show numbers or addresses. When the student accepts, the chat opens.");
+  if (/(قانون|مسموح|ترخيص|\blegal\b|\ballowed\b|\blicen[cs]e)/.test(t)) return tr("هاي نسخة تجريبية. الإطلاق الحقيقي بده موافقة هيئة تنظيم النقل البري.", "This is a demo. A real launch needs approval from the Land Transport Regulatory Commission.");
+  if (/(كيف (ادفع|بدفع)|كاش|كليك|\bhow (do|can|should) (i|we) pay\b|\bcliq\b|\bcash\b)/.test(t)) return tr("بتدفعوا لبعض كاش أو كليك. التطبيق بس بحسب الحصة وما بياخد مصاري.", "You pay each other by cash or CliQ. The app only works out the share and takes no money.");
+  if (/(الجمعه|السبت|\bfriday\b|\bsaturday\b)/.test(t)) return tr("بندوّر من الأحد للخميس بس. اختار يوم منهم.", "We only match from Sunday to Thursday. Choose one of those days.");
+  if (/(اربد|مادبا|السلط|العقبه|جرش|الكرك|عجلون|المفرق|معان|الطفيله|\birbid\b|\bmadaba\b|\bsalt\b|\baqaba\b|\bjerash\b|\bkarak\b)/.test(t)) return tr(`هالمنطقة مش عنا لسا. المناطق الموجودة: ${AREA_IDS.map((a) => AREAS[a].name).join("، ")}.`, `We don't cover that area yet. We have: ${AREA_IDS.map((a) => AREAS[a].name).join(", ")}.`);
+}
+
 export type FindArgs = { area?: AreaId; days?: Day[]; time?: string; sameGenderOnly?: boolean };
 
 /** Runs the matching rules with the student's own data, changed only by what they asked for. */
@@ -73,8 +91,16 @@ export function costText(q: Query, fare = usualFare(q.area)) {
 /** Works with no internet and no AI key, so the demo never stops. */
 export function localReply(message: string, base: Query, me: string): AgentReply {
   const p = parseRequest(message);
+  const plain = fixedReply(message) ?? plainReply(message);
+  if (plain) return { mode: "local", matches: [], text: plain };
   if (p.cost || p.taxi) return { mode: "local", matches: [], text: costText(base, base.fare) };
-  const matches = runFind(base, { area: p.area, days: p.days, time: p.time, sameGenderOnly: p.sameGender }).slice(0, 3);
+  const t = norm(message), all = runFind(base, { area: p.area, days: p.days, time: p.time, sameGenderOnly: p.sameGender });
+  // A student who is named in the message comes first.
+  const words = t.split(/[^\u0621-\u064aa-z]+/), named = all.find((m) => { const n = norm(m.student.name); return words.some((w) => w === n || w === `ل${n}` || w === `ول${n}`); });
+  const search = named || p.area || p.days.length || p.time || p.sameGender || /(مين|حدا|زميل|زملاء|انسب|احسن|سياره|سائق|طلاب|توصيله|\bwho\b|\bsomeone\b|\banyone\b|\bmatch|\bbest\b|\bfind\b|\bride\b|\bdriver|\bstudents?\b|رساله|\bmessage\b)/.test(t);
+  if (!search || /(واجب|وظيفه|\bhomework\b|\bessay\b|\bassignment\b)/.test(t))
+    return { mode: "local", matches: [], text: tr("أنا بساعدك بالمشاوير بس: بلاقيلك زميل، بكتبلك رسالة، وبحسبلك الأجرة. جرّب: مين أنسب حدا إلي؟", "I only help with rides: I find a match, write the message and work out the fare. Try: Who is my best match?") };
+  const matches = (named ? [named, ...all.filter((m) => m !== named)] : all).slice(0, 3);
   if (!matches.length)
     return { mode: "local", matches: [], text: tr("ما لقيت حدا مناسب بهالشروط. جرّب يوم ثاني أو منطقة قريبة.", "I found nobody that fits. Try another day or a nearby area.") };
   const top = matches[0];
@@ -84,8 +110,8 @@ export function localReply(message: string, base: Query, me: string): AgentReply
     mode: "local",
     matches,
     text: tr(
-      `لقيت ${matches.length === 1 ? "زميل واحد" : matches.length === 2 ? "زميلين" : `${matches.length} زملاء`} (${bits}). الأنسب ${top.student.name} بنسبة ${top.percent}%.`,
-      `I found ${matches.length === 1 ? "1 student" : `${matches.length} students`} (${bits}). The best match is ${top.student.name}, at ${top.percent}%.`,
+      `لقيت ${matches.length === 1 ? "زميل واحد" : matches.length === 2 ? "زميلين" : `${matches.length} زملاء`} (${bits}). ${named ? "" : "الأنسب "}${top.student.name} بنسبة ${top.percent}%.`,
+      `I found ${matches.length === 1 ? "1 student" : `${matches.length} students`} (${bits}). ${named ? top.student.name : `The best match is ${top.student.name}`}, at ${top.percent}%.`,
     ),
     draft: p.draft ? { studentId: top.student.id, text: draftText(me, top.student, top.goodDays) } : undefined,
   };

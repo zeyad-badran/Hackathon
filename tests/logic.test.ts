@@ -1,3 +1,4 @@
+import { fromGroq, toGroq } from "../src/lib/groq";
 import { sharedTaxi, studentCar } from "@/lib/fare";
 import { calendarFile } from "@/lib/ics";
 import { impact } from "@/lib/impact";
@@ -156,5 +157,21 @@ describe("sharing the fare", () => {
     const r = localReply("قديش بدفع لو رحت مع حدا؟", q({ fare: 5 }), "زيد");
     expect(r.text).toContain("2.50"); expect(r.text).toContain("1.25"); expect(r.matches).toEqual([]);
     expect(parseRequest("اكتبلي رسالة لأحسن زميل").cost).toBe(false);
+  });
+});
+
+describe("Groq backup", () => {
+  it("sends tools, tool results and photos in Groq's format", () => {
+    const answer = fromGroq({ content: "<think>x</think>", tool_calls: [{ id: "c1", type: "function", function: { name: "find_matches", arguments: '{"days":["mon"]}' } }] });
+    expect(answer.text).toBeUndefined();
+    expect(answer.functionCalls).toEqual([{ id: "c1", name: "find_matches", args: { days: ["mon"] } }]);
+    const chat = toGroq("m", [{ role: "user", parts: [{ text: "hi" }] }, answer.candidates![0].content!, { role: "user", parts: [{ functionResponse: { id: "c1", name: "find_matches", response: { matches: [] } } }] }], { systemInstruction: "s", tools: [{ functionDeclarations: [{ name: "find_matches" }] }] });
+    expect(chat.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "tool"]);
+    expect(chat.messages[3]).toMatchObject({ tool_call_id: "c1", content: '{"matches":[]}' });
+    expect(chat.tool_choice).toBe("auto");
+    const photo = toGroq("m", [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: "AAA" } }, { text: "read" }] }], { responseJsonSchema: {} });
+    expect(photo.response_format).toEqual({ type: "json_object" });
+    expect(photo.messages[0].content).toContain("JSON schema");
+    expect(photo.messages[1].content).toEqual([{ type: "image_url", image_url: { url: "data:image/png;base64,AAA" } }, { type: "text", text: "read" }]);
   });
 });

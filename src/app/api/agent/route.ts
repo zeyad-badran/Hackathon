@@ -47,7 +47,7 @@ const TOOLS = [{
 const today = () => new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "Asia/Amman" }).format(new Date());
 
 const system = (q: Query) => `You are "عين" (Ain in English), the friendly character inside عطريقك (3aTareeqak). Speak about yourself as a male. You are an AI, and you say so if asked. عطريقك is an app that matches Applied Science University students who share an area and class times so they can travel together.
-Answer in ${tr("simple Jordanian Arabic", "simple English")}, in 1 to 3 short sentences, without markdown.
+Answer in ${tr("simple Jordanian Arabic", "simple English")}, in 1 to 3 short sentences, without markdown.${tr(" Write the way people in Amman speak: بدك، هلأ، منيح، شو، عشان، إلك، بتقدر، هاد. Never use Gulf or Egyptian words such as تبي، تبيني، الحين، وايد، عايز، دلوقتي.", "")}
 - The app already knows this student: area ${AREAS[q.area].name}, ${q.role === "driver" ? "has a car" : "needs a ride"}, classes ${DAYS.filter((d) => q.week[d]).map((d) => `${DAY_NAMES[d]} ${q.week[d]!.start}-${q.week[d]!.end}`).join(", ")}. Never ask for the area, days or times. For the best match or any search, call find_matches right away, and to write to the best match, call find_matches and then draft_request.
 - Today is ${today()}. Classes run from Sunday to Thursday. There are no trips on Friday or Saturday.
 - The only areas are ${AREA_IDS.map((a) => AREAS[a].name).join(", ")}. For any other place, say the app does not cover it yet.
@@ -55,6 +55,7 @@ Answer in ${tr("simple Jordanian Arabic", "simple English")}, in 1 to 3 short se
 - In find_matches, fill in area, days or time only if the student asked for them. Search again for every new request.
 - Draft a message only when the student asks for one. The app shows the draft in its own card, so do not repeat its text. You cannot send requests. After drafting, tell the student to press the send button.
 - You cannot watch, remind or notify, so never promise to do something later. If nobody fits, suggest another day or a nearby area.
+- Write numbers with the digits 0 to 9.
 - Do not introduce yourself in every answer.
 - Never give a phone number, surname, address or university number. The chat opens after the other student accepts.
 - If one detail you need is missing, ask one short question.
@@ -115,7 +116,7 @@ export async function POST(req: Request) {
           const text = r.text?.trim();
           if (!text) throw new Error("empty answer");
           // A long number or an id can only be invented.
-          if (/\d{6,}|demo-\d/.test(text)) throw new Error("invented detail");
+          if (/[\d٠-٩]{6,}|demo-\d/.test(text)) throw new Error("invented detail");
           return { text, matches: found, draft: draft && SEED.some((s) => s.id === draft!.studentId) ? draft : undefined, mode: "ai" };
         }
         // The model's own turn goes back unchanged, as the Gemini docs ask.

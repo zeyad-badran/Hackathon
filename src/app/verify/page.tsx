@@ -1,6 +1,6 @@
 "use client";
 import { tr } from "@/lib/lang";
-import { Camera, Check, Lock, X } from "lucide-react";
+import { Camera, Check, ImageUp, Lock, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ain } from "@/components/Ain";
@@ -21,6 +21,7 @@ export default function Verify() {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
   const stop = useCallback(() => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; }, []);
   useEffect(() => stop, [stop]);
   useEffect(() => { if (step === "camera" && video.current) video.current.srcObject = stream.current; }, [step]);
@@ -66,12 +67,14 @@ export default function Verify() {
   return (
     <Screen title={tr("بطاقتك الجامعية", "Your university card")} nav={false} back="/home" needs="profile" width="form">
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} data-testid="card" />
+      <input ref={gallery} type="file" accept="image/*" hidden onChange={picked} data-testid="card-photo" />
       {step === "start" && <div className="grid gap-4 pt-2">
         <div className="rounded-3xl bg-ink p-6 text-white">
           <div className="flex items-center gap-2"><div className="grow"><h2 className="text-2xl font-extrabold leading-9">{tr("التطبيق للطلاب بس", "For students only")}</h2>
           <p className="mt-1 text-white/80">{tr("صوّر بطاقتك عشان الكل يعرف إنه اللي معه بالسيارة طالب من الجامعة.", "Scan your card so everyone knows that the person in the car is a university student.")}</p></div><Ain pose="card" size={140} className="-me-4" /></div>
           <Btn kind="sun" className="mt-5" onClick={open}><Camera size={20} />{tr("صوّر البطاقة", "Scan the card")}</Btn>
         </div>
+        <Btn kind="soft" onClick={() => gallery.current?.click()}><ImageUp size={20} />{tr("اختار صورة من جهازك", "Choose a photo from your device")}</Btn>
         {error && <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{error}</p>}
         <Card className="flex gap-3"><Lock size={22} className="mt-1 shrink-0 text-road" /><div><b>{tr("صورتك ما بتطلع من جهازك", "The photo never leaves your device")}</b><p className="text-sm text-muted">{tr("بنقرأ البطاقة هون، وبعدها بنمسح الصورة. ما بنحفظ رقمك الجامعي، وما حدا من الزملاء بشوفه.", "We read the card here, then delete the photo. We don't save your university number, and no other student sees it.")}</p></div></Card>
         <Btn kind="soft" onClick={() => check(() => sampleCard(s.profile!.name))}>{tr("جرّب ببطاقة نموذج", "Try a sample card")}</Btn>
@@ -98,6 +101,7 @@ export default function Verify() {
         </Card> : <div role="alert" className="flex items-center gap-2 rounded-3xl bg-sun-soft p-4 font-bold"><Ain pose="sorry" size={96} />{tr("الصورة مش واضحة. قرّب عالبطاقة بضو منيح، وبدون لمعة.", "The photo is not clear. Move closer, use good light and avoid glare.")}</div>}
         {ok ? <Btn onClick={finish}>{s.confirmed ? tr("تمام", "Done") : tr("التالي: جدولك", "Next: your schedule")}</Btn> : <>
           <Btn onClick={open}><Camera size={20} />{tr("صوّر مرة ثانية", "Take another photo")}</Btn>
+          <Btn kind="soft" onClick={() => gallery.current?.click()}><ImageUp size={20} />{tr("اختار صورة من جهازك", "Choose a photo from your device")}</Btn>
           {result.readable && !result.name && <Btn kind="soft" onClick={() => router.push("/setup")}>{tr("عدّل اسمي", "Edit my name")}</Btn>}
           {error && <p role="alert" className="rounded-2xl bg-sun-soft p-4 font-bold">{error}</p>}
         </>}

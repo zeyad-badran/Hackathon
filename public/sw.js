@@ -1,6 +1,6 @@
 // Lets the installed app open without internet. API answers are never saved.
-const CACHE = "3atareeqak-5";
-const PAGES = ["/", "/home", "/matches", "/trips", "/me", "/assistant", "/setup", "/verify", "/schedule", "/impact", "/demo", "/cost", "/taxi", "/map-style.json", "/map/maplibre-gl-worker.mjs", "/map/maplibre-gl-shared.mjs"];
+const CACHE = "3atareeqak-6";
+const PAGES = ["/", "/home", "/matches", "/trips", "/me", "/assistant", "/setup", "/verify", "/schedule", "/impact", "/demo", "/cost", "/taxi", "/pitch.html", "/map-style.json", "/map/maplibre-gl-worker.mjs", "/map/maplibre-gl-shared.mjs"];
 const AIN = ["hello", "assistant", "thinking", "face", "card", "reading", "schedule", "loading", "waiting", "match", "empty", "guide", "driver", "code", "done", "sorry", "nashmi", "pay", "taxi"].map((p) => `/ain/${p}.svg`);
 // The 40 demo students, so any trip opens without internet.
 const TRIPS = Array.from({ length: 40 }, (_, i) => `/trip/demo-${String(i + 1).padStart(2, "0")}`);
@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
   if (e.request.mode === "navigate") {
     e.respondWith(fetch(e.request).then((r) => keep(url.origin + url.pathname, r)).catch(async () => (await caches.match(url.origin + url.pathname)) ?? (await caches.match("/home")) ?? Response.error()));
-  } else if (/^\/(_next\/static|brand|ain|map|ocr)\//.test(url.pathname) || url.pathname === "/map-style.json") {
+  } else if (/^\/(_next\/static|brand|ain|map|ocr)\//.test(url.pathname) || url.pathname === "/pitch.html", "/map-style.json") {
     e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request).then((r) => keep(e.request, r))));
   }
 });

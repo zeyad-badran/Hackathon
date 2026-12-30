@@ -1,5 +1,35 @@
 /** عين, the character of the app. Each moment has its own picture in public/ain. */
-export type AinPose = "hello" | "assistant" | "thinking" | "face" | "card" | "reading" | "schedule" | "loading" | "waiting" | "match" | "empty" | "guide" | "driver" | "code" | "done" | "sorry" | "nashmi" | "pay" | "taxi";
+export type AinPose = "hello" | "assistant" | "thinking" | "face" | "card" | "reading" | "schedule" | "loading" | "waiting" | "match" | "empty" | "guide" | "driver" | "rider" | "girl" | "boy" | "code" | "done" | "sorry" | "nashmi" | "pay" | "taxi";
+
+const LOW = "M262 178C160 176 92 212 98 262C106 332 226 344 312 296", TOP = "M278 78C240 40 142 46 136 112C132 164 196 180 262 178";
+const HAIR = "#4b28a3";
+
+/**
+ * Ain as a drawing inside another picture, 63 high, with his feet at 0,0. He is in public/ain as whole pictures too.
+ * The girl has the same letter and colours, with dark hair, a pink bow and eyelashes, as in public/ain/girl.svg.
+ */
+export function AinFigure({ girl, cap, bag, sitting }: { girl?: boolean; cap?: boolean; /** The colour of the backpack. With it, one arm asks for a ride. */ bag?: string; /** No legs, for a seat in a car. */ sitting?: boolean }) {
+  const low = "var(--color-road)", top = "var(--color-sun)";
+  const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <g transform="scale(.178) translate(-206 -372)">
+      {girl && <path d="M168 30C96 14 52 62 62 128C68 170 52 192 28 204C84 222 128 188 126 134C124 100 140 74 176 60Z" fill="var(--color-ink)" />}
+      {!sitting && <g {...line}><path d="M178 326L172 358M238 330L244 358" stroke="var(--color-ink)" strokeWidth="25" /><path d="M178 326L172 358M238 330L244 358" stroke="var(--color-mint)" strokeWidth="13" /><path d="M144 372q0-20 26-20q14 0 14 20ZM232 372q0-20 14-20q26 0 26 20Z" stroke="var(--color-ink)" strokeWidth="10" /><path d="M144 372q0-20 26-20q14 0 14 20ZM232 372q0-20 14-20q26 0 26 20Z" style={{ fill: "var(--color-mint)" }} /></g>}
+      {bag && <g stroke="var(--color-ink)" strokeWidth="12"><path d="M296 190V172Q316 156 334 172V190" fill="none" /><rect x="262" y="186" width="96" height="112" rx="30" fill={bag} /><path d="M288 250H340" strokeLinecap="round" strokeWidth="9" /></g>}
+      <g {...line}>
+        {bag && <g className="hail"><path d="M112 292Q52 284 50 236" stroke="var(--color-ink)" strokeWidth="32" /><path d="M112 292Q52 284 50 236" stroke={low} strokeWidth="20" /><circle cx="50" cy="224" r="19" stroke="var(--color-ink)" strokeWidth="7" style={{ fill: "var(--color-mint)" }} /></g>}
+        <path d={LOW} stroke="var(--color-ink)" strokeWidth="76" /><path d={TOP} stroke="var(--color-ink)" strokeWidth="76" />
+        <path d={LOW} stroke={low} strokeWidth="62" /><path d={LOW} stroke="#fff" strokeWidth="6" strokeDasharray="17 19" />
+        <path d={TOP} stroke={top} strokeWidth="62" />
+      </g>
+      <circle cx="174" cy="104" r="39" fill="#fff" /><circle cx="246" cy="100" r="39" fill="#fff" />
+      {[[180, 108], [240, 104]].map(([x, y]) => <g key={x} className="blink" style={{ transformBox: "fill-box", transformOrigin: "center" }}><ellipse cx={x} cy={y} rx="16" ry="20" fill="var(--color-ink)" /><circle cx={x + 5} cy={y - 8} r="6" fill="#fff" /></g>)}
+      <ellipse cx="150" cy="150" rx="12" ry="8" fill="#ff9db0" /><ellipse cx="268" cy="146" rx="12" ry="8" fill="#ff9db0" />
+      {cap && <><path d="M150 34Q206 10 262 28V56Q206 36 150 62Z" fill={HAIR} /><path d="M206-34L318 4L206 40L96 6Z" fill="var(--color-road)" stroke="var(--color-ink)" strokeWidth="7" strokeLinejoin="round" /><path d="M206-34L318 4L206 40Z" fill="var(--color-mint)" /><path d="M206 3L108 14V52" fill="none" stroke="#ffb020" strokeWidth="7" strokeLinecap="round" /><path d="M98 50h20l4 28H94Z" fill="#ffb020" /></>}
+      {girl && <><path d="M130 92C126 36 172 4 224 10C272 14 304 48 298 92C284 62 254 48 218 44C200 66 166 78 130 92Z" fill="var(--color-ink)" /><path d="M284 82L302 70M288 96L308 90M137 94L120 84M134 108L114 104" fill="none" stroke="var(--color-ink)" strokeWidth="7" strokeLinecap="round" /><path d="M148 30L112 4Q96 30 108 54ZM148 30L186 6Q200 32 186 54Z" fill="#ff9db0" /><circle cx="148" cy="30" r="12" fill="#e8688a" /></>}
+    </g>
+  );
+}
 
 /** The words next to him always say the same thing, so screen readers skip the picture. */
 export const Ain = ({ pose, size = 120, className = "" }: { pose: AinPose; size?: number; className?: string }) => (
@@ -8,6 +38,9 @@ export const Ain = ({ pose, size = 120, className = "" }: { pose: AinPose; size?
 
 /** The assistant's picture in the chat. */
 export const AinFace = ({ size = 40 }: { size?: number }) => <Ain pose="face" size={size} className="rounded-full" />;
+
+/** Ain among the menu icons. His face is a bit bigger than a line icon, so that it stays readable. */
+export const AinIcon = ({ size = 24, className = "" }: { size?: number; strokeWidth?: number; className?: string }) => <Ain pose="face" size={size + 8} className={`-m-1 max-w-none rounded-full ${className}`} />;
 
 export const Loading = ({ text, children }: { text: string; children?: React.ReactNode }) => (
   <div role="status" className="grid place-items-center gap-3 py-16 text-center"><Ain pose="loading" size={180} /><b className="text-lg">{text}</b>{children}</div>

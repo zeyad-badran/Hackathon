@@ -61,6 +61,14 @@ describe("assistant without AI", () => {
     expect(r.draft?.text).toContain("زيد");
     expect(r.matches.every((m) => m.student.area === "jubeiha" && m.percent <= 60)).toBe(true);
   });
+  it.each([["صار معي حادث", "911"], ["شو رقم تلفون سارة؟", "ما بنعرض أرقام"], ["هل الطلاب حقيقيين؟", "تجريبيين"], ["بدي حدا يوم الجمعة", "من الأحد للخميس"], ["بدي حدا من إربد", "مش عنا"], ["اكتبلي واجب الفيزياء", "بالمشاوير بس"], ["احكيلي نكتة", "بالمشاوير بس"], ["كيف بدفع للسائق؟", "كليك"]])("does not list students for: %s", (ask, answer) => {
+    const r = localReply(ask, q(), "زيد");
+    expect(r.text).toContain(answer); expect(r.matches).toEqual([]); expect(r.draft).toBeUndefined();
+  });
+  it("writes to the student who is named", () => {
+    const second = localReply("مين أنسب حدا إلي؟", q(), "زيد").matches[1].student;
+    expect(localReply(`اكتب رسالة ل${second.name}`, q(), "زيد").draft?.studentId).toBe(second.id);
+  });
   it("finds nobody in an area that is too far", () => {
     expect(localReply("بدي حدا من الزرقاء", q(), "زيد").matches).toEqual([]);
   });
@@ -126,6 +134,9 @@ describe("sharing the fare", () => {
   it("follows the team's example: 5 JD and 3 riders", () => {
     expect(studentCar(5, 3)).toEqual({ alone: 15, each: 2.5, driver: 7.5, saved: 2.5 });
     expect(sharedTaxi(5, 4)).toEqual({ each: 1.25, saved: 3.75 });
+    // Alone in the taxi, the price does not change, even when the student typed an odd one.
+    expect(sharedTaxi(5, 1)).toEqual({ each: 5, saved: 0 });
+    expect(sharedTaxi(3.12, 1).each).toBe(3.12);
   });
   it("shares always cover the total, in steps of 5 qirsh", () => {
     for (let fare = 1; fare <= 20; fare += 0.25) for (const n of [2, 3, 4]) {

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad_image" }, { status: 400 });
   try {
-    const out = await withAI(30_000, async (ask) => {
+    const out = await withAI(20_000, async (ask) => {
       const r = await ask(
         [{ role: "user", parts: [{ inlineData: { mimeType: body.data.mime, data: body.data.data } }, { text: PROMPT }] }],
         { temperature: 0, responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(Out, { target: "draft-7" }) },

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/lang";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Ain } from "@/components/Ain";
@@ -15,5 +16,5 @@ export default function Demo() {
     if (!s.profile) s.tryDemo();
     router.replace("/home");
   }, [s, router]);
-  return <main className="grid min-h-dvh place-content-center justify-items-center gap-3 bg-ink text-white"><Ain pose="loading" size={200} /><p>عم نجهّز التجربة...</p></main>;
+  return <main className="grid min-h-dvh place-content-center justify-items-center gap-3 bg-ink text-white"><Ain pose="loading" size={200} /><p>{tr("عم نجهّز التجربة...", "Preparing the demo...")}</p></main>;
 }

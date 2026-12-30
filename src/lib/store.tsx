@@ -1,9 +1,11 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useLang, useLangNow } from "@/components/Lang";
 import { MEETING_POINTS } from "./areas";
 import { usualFare } from "./fare";
+import type { ChatMsg } from "./chat";
 import { findMatches, type Query } from "./matching";
-import { DEMO_CLASSES, SEED } from "./seed";
+import { DEMO_CLASSES, demoName, isDemoName, SEED } from "./seed";
 import { weekFromClasses } from "./time";
 import type { AreaId, ClassItem, Day, Gender, Match, Role, Week } from "./types";
 
@@ -27,6 +29,8 @@ type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem
   /** Set once: the student promises to be on time and says how long they will wait. */
   pledge: { minutes: number } | null;
   blocked: string[];
+  /** Messages by student. They stay on this device. */
+  chats: Record<string, ChatMsg[]>;
   /** Asked to hear about new students. */
   notify: boolean;
   /** The usual one-way fare that the student typed. Empty means our estimate. */
@@ -38,10 +42,15 @@ type Data = { profile: Profile | null; card: CardKind | null; classes: ClassItem
 export type Taxi = { ids: string[]; at: number; ok: boolean; pays: boolean };
 type Ask = { studentId: string; days: Day[] };
 
-const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], notify: false, fare: null, taxis: {} };
+const EMPTY: Data = { profile: null, card: null, classes: [], confirmed: false, trips: [], flex: 30, pledge: null, blocked: [], chats: {}, notify: false, fare: null, taxis: {} };
 const KEY = "3atareeqak-v1";
 /** Demo students answer after two seconds. */
 const ANSWER_MS = 2000;
+
+/** The demo student has a name in both languages. */
+const shown = (p: Profile | null, card: CardKind | null) => (p && card === "sample" && isDemoName(p.name) ? { ...p, name: demoName() } : p);
+
+const without = (chats: Data["chats"], id: string) => Object.fromEntries(Object.entries(chats).filter(([k]) => k !== id));
 
 type Store = Data & {
   ready: boolean;
@@ -59,6 +68,7 @@ type Store = Data & {
   setFlex: (f: Data["flex"]) => void;
   block: (studentId: string) => void;
   unblock: (studentId: string) => void;
+  say: (studentId: string, m: ChatMsg) => void;
   setNotify: () => void;
   setFare: (jd: number | null) => void;
   askTaxi: (day: Day, ids: string[]) => void;
@@ -71,6 +81,8 @@ type Store = Data & {
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  // Every screen reads the store, so all of them draw again after a language switch.
+  const lang = useLangNow();
   const [data, setData] = useState<Data>(EMPTY);
   const [ready, setReady] = useState(false);
   const [queue, setQueue] = useState<Ask[]>([]);
@@ -78,7 +90,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setData({ ...EMPTY, ...JSON.parse(raw) });
+      // 15 minutes was a filter on the Students page. It is gone, so nobody could undo it.
+      if (raw) { const old = { ...EMPTY, ...JSON.parse(raw) }; setData({ ...old, flex: old.flex === 15 ? 30 : old.flex }); }
     } catch { /* A private window may block storage. The app still works. */ }
     setReady(true);
   }, []);
@@ -107,7 +120,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [data.taxis]);
 
   const week = useMemo(() => weekFromClasses(data.classes), [data.classes]);
-  const query = useMemo<Query | null>(() => (data.profile ? { ...data.profile, week, flex: data.flex, blocked: data.blocked, fare: data.fare ?? undefined } : null), [data.profile, week, data.flex, data.blocked, data.fare]);
+  const profile = useMemo(() => shown(data.profile, data.card), [data.profile, data.card, lang]);
+  const query = useMemo<Query | null>(() => (profile ? { ...profile, week, flex: data.flex, blocked: data.blocked, fare: data.fare ?? undefined } : null), [profile, week, data.flex, data.blocked, data.fare]);
   const matches = useMemo(() => (query ? findMatches(query, SEED) : []), [query]);
 
   const send = useCallback((studentId: string, days: Day[]) => setData((d) => d.trips.some((t) => t.studentId === studentId) ? d : {
@@ -121,33 +135,40 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const ask = (studentId: string, days: Day[]) => (data.pledge ? send(studentId, days) : setQueue((q) => [...q, { studentId, days }]));
 
   const value: Store = {
-    ...data, ready, week, query, matches, ask, queue,
+    ...data, profile, ready, week, query, matches, ask, queue,
     promise: (minutes) => {
       if (minutes !== null) { setData((d) => ({ ...d, pledge: { minutes } })); queue.forEach((q) => send(q.studentId, q.days)); }
       setQueue([]);
     },
     setFlex: (flex) => setData((d) => ({ ...d, flex })),
-    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id), taxis: Object.fromEntries(Object.entries(d.taxis).map(([k, t]) => [k, { ...t, ids: t.ids.filter((x) => x !== id) }]).filter(([, t]) => (t as Taxi).ids.length)) })),
+    block: (id) => setData((d) => ({ ...d, blocked: [...new Set([...d.blocked, id])], trips: d.trips.filter((t) => t.studentId !== id), chats: without(d.chats, id), taxis: Object.fromEntries(Object.entries(d.taxis).map(([k, t]) => [k, { ...t, ids: t.ids.filter((x) => x !== id) }]).filter(([, t]) => (t as Taxi).ids.length)) })),
     unblock: (id) => setData((d) => ({ ...d, blocked: d.blocked.filter((x) => x !== id) })),
+    say: (id, m) => setData((d) => ({ ...d, chats: { ...d.chats, [id]: [...(d.chats[id] ?? []), m] } })),
     setNotify: () => setData((d) => ({ ...d, notify: true })),
     setFare: (fare) => setData((d) => ({ ...d, fare })),
     askTaxi: (day, ids) => setData((d) => ({ ...d, taxis: { ...d.taxis, [day]: { ids, at: Date.now(), ok: false, pays: true } } })),
     setTaxi: (day, patch) => setData((d) => { const taxis = { ...d.taxis }; if (!patch) delete taxis[day]; else if (taxis[day]) taxis[day] = { ...taxis[day], ...patch }; return { ...d, taxis }; }),
     // A new name needs a new card check.
     // Changing the profile or the schedule changes the matches, so old trips no longer fit.
-    setProfile: (profile) => setData((d) => ({ ...d, profile, card: d.profile?.name === profile.name ? d.card : null, trips: d.profile && d.profile.name === profile.name && JSON.stringify({ ...d.profile, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 }) ? d.trips : [], ...(d.profile?.area === profile.area && d.profile.role === profile.role && d.profile.sameGenderOnly === profile.sameGenderOnly ? {} : { taxis: {}, fare: null }) })),
+    setProfile: (profile) => setData((d) => {
+      const was = shown(d.profile, d.card);
+      const same = !!was && JSON.stringify({ ...was, wait: 0 }) === JSON.stringify({ ...profile, wait: 0 });
+      return { ...d, profile, card: was?.name === profile.name ? d.card : null, trips: same ? d.trips : [], chats: same ? d.chats : {},
+        ...(was?.area === profile.area && was.role === profile.role && was.gender === profile.gender && was.sameGenderOnly === profile.sameGenderOnly ? {} : { taxis: {}, fare: null }) };
+    }),
     setCard: (card) => setData((d) => ({ ...d, card })),
-    setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [], taxis: {} })),
+    setClasses: (classes) => setData((d) => ({ ...d, classes, confirmed: false, trips: [], chats: {}, taxis: {} })),
     confirm: () => setData((d) => ({ ...d, confirmed: true })),
     updateTrip: (id, patch) => setData((d) => ({ ...d, trips: d.trips.map((t) => (t.studentId === id ? { ...t, ...patch } : t)) })),
-    removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id) })),
-    tryDemo: () => setData({ ...EMPTY, profile: { name: "زيد", gender: "m", area: "shafa", role: "rider", sameGenderOnly: false, wait: 20 }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
+    removeTrip: (id) => setData((d) => ({ ...d, trips: d.trips.filter((t) => t.studentId !== id), chats: without(d.chats, id) })),
+    tryDemo: () => setData({ ...EMPTY, profile: { name: demoName(), gender: "m", area: "shafa", role: "rider", sameGenderOnly: false, wait: 20 }, card: "sample", classes: DEMO_CLASSES, confirmed: true, trips: [] }),
     reset: () => setData(EMPTY),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useStore() {
+  useLang();
   const s = useContext(Ctx);
   if (!s) throw new Error("StoreProvider is missing");
   return s;

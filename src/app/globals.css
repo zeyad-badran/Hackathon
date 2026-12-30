@@ -2,6 +2,7 @@
 @import "@fontsource/almarai/400.css";
 @import "@fontsource/almarai/700.css";
 @import "@fontsource/almarai/800.css";
+@import "./logo-drive.css";
 
 @theme {
   --font-sans: "Almarai", system-ui, sans-serif;
@@ -19,12 +20,123 @@
 }
 
 html { background: var(--color-page); color: var(--color-ink); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { font-family: var(--font-sans); line-height: 1.65; -webkit-tap-highlight-color: transparent; }
 button, a, label { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--color-road); outline-offset: 2px; border-radius: 8px; }
 
+/* English visitors: the page waits for their language, so Arabic does not flash first. */
+html[data-lang-wait] body { visibility: hidden; }
+
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .rise { animation: rise 0.28s ease-out both; }
+
+/* Start page: the pin drives the logo's road (keyframes in logo-drive.css), then keeps a small hop. */
+.logo-top, .logo-bottom { stroke-dasharray: 1 2; animation: logo-top 3.1s linear 0.3s backwards; }
+.logo-bottom { animation-name: logo-bottom; }
+.logo-pin { animation: logo-pin 3.1s linear 0.3s backwards; }
+.logo-hop { transform-origin: 156px 168px; animation: hop 2.6s ease-in-out 3.8s infinite; }
+@keyframes hop { 0%, 60%, 100% { transform: none; } 8% { transform: scale(1.06, 0.92); } 26% { transform: translateY(-14px) scale(0.98, 1.03); } 42% { transform: none; } 47% { transform: scale(1.05, 0.95); } }
+/* Opening of the start page: the logo draws itself big, moves to its place, and then the text and buttons come in. */
+[data-intro] { --dock: 6.25rem; --story: 3.3s; --logo-big: 2.5; --logo-half: 3.3rem; }
+@media (min-width: 64rem) { [data-intro] { --logo-big: 3.2; --logo-half: 4.5rem; } }
+@media (max-width: 22.4rem) { [data-intro] { --logo-big: 2.1; } }
+@media (max-height: 43rem) { [data-intro] { --logo-big: 1.9; } }
+[data-intro="play"] :is(.logo-top, .logo-bottom, .logo-pin) { animation-duration: 2.5s; animation-delay: 0.2s; }
+[data-intro="off"] :is(.logo-top, .logo-bottom, .logo-pin) { animation: none; }
+[data-intro="play"] .intro-logo { animation: intro-logo 0.75s cubic-bezier(0.6, 0, 0.15, 1) 2.7s backwards; }
+@keyframes intro-logo { from { transform: translateY(calc((100svh - 4.5rem - var(--dock)) * 0.47 - clamp(1rem, 3.5svh, 3rem) - var(--logo-half))) scale(var(--logo-big)); } }
+[data-intro="play"] .intro-in { animation: intro-in 0.45s ease-out var(--wait, 3.1s) backwards; }
+@keyframes intro-in { from { opacity: 0; visibility: hidden; translate: 0 18px; } }
+[data-intro="play"] .intro-veil { animation: intro-veil 0.75s ease-out 2.7s backwards; }
+@keyframes intro-veil { from { opacity: 0.68; } }
+[data-intro="play"] :is(.mate-go, .you-go, .alone, .together, .arrive) { animation-delay: var(--story); animation-fill-mode: backwards; }
+
+.pop { animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards; }
+@keyframes pop { from { opacity: 0; scale: 0.6; } }
+
+/* Start page map. One 13-second story: two people set off, meet at the roundabout, and arrive together. */
+.hero-shade { background: radial-gradient(48% 40% at 50% 27%, rgb(22 14 44 / 0.88) 20%, rgb(22 14 44 / 0.5) 66%, transparent 100%); }
+@media (max-aspect-ratio: 4/5) { .hero-shade { background: linear-gradient(rgb(22 14 44 / 0.86) 46%, rgb(22 14 44 / 0.3) 60%, transparent 70%); } }
+.cruise { animation: cruise linear infinite; }
+@keyframes cruise { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.mate-go { offset-rotate: 0deg; offset-distance: 82%; animation: mate-go 13s linear infinite; }
+@keyframes mate-go { 0% { offset-distance: 30%; opacity: 0; } 5% { opacity: 1; } 42% { offset-distance: 98%; opacity: 1; animation-timing-function: ease-in; } 46%, 100% { offset-distance: 100%; opacity: 0; } }
+.you-go { offset-distance: 34%; animation: you-go 13s linear infinite; }
+@keyframes you-go { 0% { offset-distance: 12%; opacity: 0; } 5% { opacity: 1; } 42%, 50% { offset-distance: var(--meet); } 84% { offset-distance: 99%; opacity: 1; } 94% { offset-distance: 99%; opacity: 1; } 98%, 100% { offset-distance: 99%; opacity: 0; } }
+.alone { animation: alone 13s linear infinite; }
+@keyframes alone { 0%, 44% { opacity: 1; } 46%, 100% { opacity: 0; } }
+.together { opacity: 0; animation: together 13s linear infinite; }
+@keyframes together { 0%, 46% { opacity: 0; } 48%, 100% { opacity: 1; } }
+.arrive { opacity: 0; animation: arrive 13s ease-out infinite; }
+@keyframes arrive { 0%, 84% { opacity: 0; transform: scale(0.3); } 85% { opacity: 1; } 96%, 100% { opacity: 0; transform: scale(1.7); } }
+[data-away] * { animation-play-state: paused !important; }
+.word { animation: word 0.25s ease-out; }
+@keyframes word { from { opacity: 0; transform: translateY(6px); } }
+.fly { animation: word 0.2s ease-out; }
+/* Survey roundabout: the lanes light up while the cars drive to their share. */
+.survey { background: radial-gradient(70% 90% at 0% 50%, #4a2fa0, transparent 70%), var(--color-ink); }
+[dir="ltr"] .survey { background: radial-gradient(70% 90% at 100% 50%, #4a2fa0, transparent 70%), var(--color-ink); }
+.survey :focus-visible { outline-color: var(--color-sun); }
+.lane-lit.lane-glow { opacity: 0; transition: opacity 0.25s, stroke-dashoffset 1.9s cubic-bezier(0.45, 0, 0.15, 1); }
+.lane-row[data-on] .lane-lit.lane-glow { opacity: 0.45; }
+.lane-lit { transition: stroke-dashoffset 1.9s cubic-bezier(0.45, 0, 0.15, 1); }
+.lane-car { transform-origin: 200px 200px; transition: transform 1.9s cubic-bezier(0.45, 0, 0.15, 1); }
+[data-wait] .lane-lit { stroke-dashoffset: 100 !important; transition: none !important; }
+[data-wait] .lane-car { transform: rotate(var(--from)) !important; transition: none !important; }
+/* The six cards on the start page. They follow the finger, and slide the rest of the way when it lets go. */
+.wheel > li { transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.3, 1), opacity 0.4s, visibility 0.4s; }
+.wheel-held > li, .wheel-held i { transition: none !important; }
+.app-panel { background: radial-gradient(60% 120% at 100% 0%, rgb(169 139 255 / 0.55), transparent 60%), linear-gradient(240deg, var(--color-road) 0%, #3a2478 48%, var(--color-ink) 85%); }
+
+/* A heading that gets focus so screen readers announce the new question. It is not a control. */
+h1[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Setup: the student on the road. */
+.idle { animation: idle 1.6s ease-in-out infinite; }
+@keyframes idle { 50% { transform: translateY(-3px); } }
+.blink { animation: blink 4s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+.land { animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+@keyframes land { from { opacity: 0; transform: translateY(-30px); } }
+.flag { transform-origin: 46px 60px; animation: flag 1.8s ease-in-out infinite; }
+@keyframes flag { 50% { transform: scaleX(0.82) skewY(5deg); } }
+.step-in { animation: step-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+@keyframes step-in { from { opacity: 0; transform: translateX(var(--side, -28px)); } }
+[dir="ltr"] .step-in { --side: 28px; }
+.chosen .car { fill: var(--color-road); }
+.chosen .art { animation: cheer 0.5s ease-out; transform-origin: 50% 100%; }
+@keyframes cheer { 30% { transform: translateY(-7px) rotate(-5deg); } 65% { transform: rotate(3deg); } }
+.letter-up { opacity: 0; animation: letter-up 0.85s cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes letter-up { from { opacity: 0; transform: translateY(16px) scale(0.5); } 25% { opacity: 1; } 65% { opacity: 1; } to { opacity: 0; transform: translateY(-76px) rotate(var(--lean)); } }
+.hail { transform-box: fill-box; transform-origin: 100% 100%; animation: hail 1.4s ease-in-out infinite; }
+@keyframes hail { 50% { transform: rotate(12deg); } }
+/* Start page: Ain drives across the two buttons, towards the campus. */
+.dock-go { animation: dock-go 6s infinite; }
+.dock-late { animation-delay: -3s; }
+@keyframes dock-go { 0% { transform: translateX(80%); animation-timing-function: ease-out; } 24% { transform: translateX(-16%); animation-timing-function: linear; } 82% { transform: translateX(-27%); animation-timing-function: ease-in; } 100% { transform: translateX(-80%); } }
+.route { stroke-dasharray: 100; animation: route 0.7s ease-out backwards; }
+@keyframes route { from { stroke-dashoffset: 100; } }
+.toggle { appearance: none; flex: none; width: 3.75rem; height: 2.25rem; border-radius: 99px; background: #8a7bb8; cursor: pointer; transition: background 0.2s; }
+.toggle::before { content: ""; display: block; width: 1.75rem; height: 1.75rem; margin: 0.25rem; border-radius: 99px; background: #fff; transition: transform 0.2s; }
+.toggle:checked { background: var(--color-sun); }
+.toggle:checked::before { background: var(--color-ink); transform: translateX(-1.5rem); }
+[dir="ltr"] .toggle:checked::before { transform: translateX(1.5rem); }
+
+/* Home: people on the map. */
+.home-spot { font-family: var(--font-sans); display: grid; justify-items: center; gap: 2px; pointer-events: none; }
+.home-spot > div::before { content: ""; position: absolute; left: 50%; bottom: -7px; width: 56px; height: 18px; margin-left: -28px; border-radius: 50%; border: 3px solid var(--color-sun); animation: ripple 2.2s ease-out infinite; }
+@keyframes ripple { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.8); } }
+
+/* Start page sections move as they scroll into view. Without support they are simply visible. */
+@supports (animation-timeline: view()) {
+  .reveal { animation: rise-far linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  [dir="ltr"] .lane { transform-origin: 0 0; }
+  .lane { transform-origin: 100% 0; animation: lane linear both; animation-timeline: view(); animation-range: entry 40% cover 55%; }
+}
+@keyframes rise-far { from { opacity: 0; transform: translateY(36px); } }
+@keyframes lane { from { scale: var(--from); } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Lime shows better than violet on the dark parts. */
@@ -34,6 +146,43 @@ button, a, label { touch-action: manipulation; }
 .map-pin { display: grid; justify-items: center; font-family: var(--font-sans); pointer-events: none; }
 .map-pin span { white-space: nowrap; border-radius: 12px; padding: 5px 12px; font-size: 14px; font-weight: 800; color: var(--color-ink); box-shadow: 0 6px 16px rgb(0 0 0 / 0.35); }
 .map-pin i { width: 4px; height: 26px; border-radius: 0 0 4px 4px; }
+.map-pin[data-way="down"] i { order: -1; }
+.map-pin[data-way="side"] i { visibility: hidden; }
 .map-pin-sun span, .map-pin-sun i { background: var(--color-sun); }
 .map-pin-white span, .map-pin-white i { background: #fff; }
-.maplibregl-ctrl-attrib { font-size: 10px; direction: ltr; }
+.maplibregl-ctrl-attrib { font-size: 10px; direction: ltr; color: var(--color-ink); }
+
+/* Every button that sends something: clear glass with a little violet. The text stays dark enough to read on it. */
+.glass-send {
+  color: var(--color-road-dark);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.65), rgb(169 139 255 / 0.2) 45%, rgb(106 63 209 / 0.26));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgb(106 63 209 / 0.32);
+  box-shadow: 0 8px 20px -8px rgb(106 63 209 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -6px 12px -6px rgb(169 139 255 / 0.5);
+}
+.glass-send:hover:not(:disabled) { background-color: rgb(106 63 209 / 0.12); }
+.send-dot { color: #fff; background: var(--color-road); transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.bg-ink .send-dot { color: var(--color-ink); background: #fff; }
+/* The plane moves forward a little before it goes. */
+.plane { transition: translate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.glass-send:is(:hover, :active):not(:disabled) .plane { translate: 3px 0; }
+[dir="rtl"] .glass-send:is(:hover, :active):not(:disabled) .plane { translate: -3px 0; }
+.bg-ink .glass-send {
+  color: #fff;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.26), rgb(169 139 255 / 0.22) 45%, rgb(106 63 209 / 0.5));
+  border-color: rgb(200 180 255 / 0.5);
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+@media (prefers-reduced-transparency: reduce) { .glass-send { background: var(--color-road-soft); } .bg-ink .glass-send { background: var(--color-road); } }
+/* The glass tab bar. The white tint keeps the dark labels readable over the night scene too. */
+.glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.56));
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 12px 32px -8px rgb(35 25 66 / 0.32), 0 2px 6px rgb(35 25 66 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+.glass-tab { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 4px 12px -4px rgb(90 120 0 / 0.5); }
+@media (prefers-reduced-motion: reduce) { .glass-tab { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }

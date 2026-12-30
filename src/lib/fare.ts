@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 import { ROUTES } from "./routes";
 import type { AreaId } from "./types";
 
@@ -23,11 +24,11 @@ export function studentCar(fare: number, riders: number) {
   return { alone: fare * riders, each, driver: clean(each * riders), saved: clean(fare - each) };
 }
 
-/** One licensed taxi, one fare, split between everyone in it. */
+/** One licensed taxi, one fare, split between everyone in it. Alone, you pay the whole fare. */
 export function sharedTaxi(fare: number, people: number) {
-  const each = clean(up(fare / people));
+  const each = people < 2 ? fare : clean(up(fare / people));
   return { each, saved: clean(fare - each) };
 }
 
-/** 2.5 becomes "2.50 دينار". */
-export const jd = (n: number) => `${n.toFixed(2)} دينار`;
+/** 2.5 becomes "2.50 دينار" or "2.50 JD". */
+export const jd = (n: number) => tr(`${n.toFixed(2)} دينار`, `${n.toFixed(2)} JD`);
